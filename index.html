@@ -412,7 +412,7 @@ main{background:color-mix(in srgb,var(--fundo) 38%,transparent)}
 <div id="aviso" role="status"></div>
 <dialog id="janela"></dialog>
 <dialog id="gaveta" class="gaveta" aria-label="Menu"></dialog>
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -1253,6 +1253,9 @@ Object.assign(A,{
 });
 
 async function iniciar(){
+  if(!window.SERVIDOR_LOCAL&&!(window.CONFIG&&CONFIG.API_URL)&&!iniciar.tentou&&location.protocol==='https:'){      // cópia antiga no aparelho: busca o config.js de novo no site
+    iniciar.tentou=true;const s=document.createElement('script');s.src='config.js?t='+Date.now();s.onload=s.onerror=()=>iniciar();document.head.append(s);return;
+  }
   if(!window.SERVIDOR_LOCAL&&!(window.CONFIG&&CONFIG.API_URL)){$('#app').innerHTML='<p class="entrada">Falta colocar o endereço do servidor no arquivo config.js. Veja o passo a passo.</p>';return}
   if(token){try{P=await chamar('dados');iniciarPush()}catch(e){OFF=!!token}}      // se a sessão tivesse acabado, o token já teria sido apagado
   desenhar();
