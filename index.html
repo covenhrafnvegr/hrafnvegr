@@ -738,6 +738,7 @@ inicio(){
   const link=(t,x,vista='')=>`<button data-a="ir" data-v="${t}" data-vista="${vista}">${x}</button>`;
   aniversariantes().filter(a=>a.aniversario===hojeMD).forEach(a=>info.push(`Hoje é aniversário de <b>${esc(nomeDe(a))}</b>.`));
   if(hojeMD==='09-24')info.push(`O Coven Hrafnvegr completa ${+P.hoje.slice(0,4)-2023} anos hoje.`);
+  if(P.semEmail)info.push(link('conta','Cadastre seu e-mail para proteger seu acesso com um código.','conta:perfil'));
   if(avisosNovos())info.push(link('avisos',`${avisosNovos()} aviso(s) novo(s).`));
   const semResp=P.reunioes.filter(r=>r.status==='agendada'&&r.data>=P.hoje&&!r.resposta).length;if(semResp)info.push(link('calendario',`${semResp} reunião(ões) esperando sua resposta.`,'cal:proximas'));
   const meuRito={};P.ritos.filter(x=>x.membroId===m.id).forEach(x=>(meuRito[x.eventoId]=meuRito[x.eventoId]||[]).push(x.titulo));
@@ -867,7 +868,11 @@ function desenhar(){
   if(!P&&token&&OFF){app.innerHTML=telaSemRede();return}
   if(!P){
     app.innerHTML=`<form class="entrada" id="entrar">${botaoSol()}<img src="emblema.png" alt="Emblema do Coven de Bruxaria Hrafnvegr">${window.DEMO||''}${campo('usuario','E-mail, número de ID ou usuário','','text','autocomplete="username" autocapitalize="none" required')}${campo('senha','Senha','','password','autocomplete="current-password" required')}<button class="forte">Entrar</button><p style="margin-top:12px"><button type="button" class="texto" data-a="esqueci">Esqueci minha senha</button></p></form>`;
-    $('#entrar').onsubmit=async ev=>{ev.preventDefault();const r=await chamar('entrar',dadosDo(ev.target)).catch(()=>null);if(!r)return;token=r.token;guardar('hv_token',token);P=r.painel;tela='inicio';desenhar();scrollTo(0,0);iniciarPush()};
+    $('#entrar').onsubmit=async ev=>{ev.preventDefault();const d=dadosDo(ev.target), r=await chamar('entrar',d).catch(()=>null);if(!r)return;
+      const entrou=r=>{token=r.token;guardar('hv_token',token);P=r.painel;tela='inicio';desenhar();scrollTo(0,0);iniciarPush()};
+      if(!r.confirmar)return entrou(r);
+      janela('Confirme que é você',`<p>Enviei um código de 6 números para ${esc(r.para)}. Ele vale por 10 minutos.</p>`+campo('codigo','Código','','text','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required'),async f=>{const ok=await chamar('entrar',{...d,codigo:f.codigo.value});fechar();entrou(ok)},'Entrar');
+    };
     return;
   }
   if(P.trocar){
