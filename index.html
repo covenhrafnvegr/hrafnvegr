@@ -340,6 +340,18 @@ label.marcar{display:flex;gap:10px;align-items:center;color:var(--osso);padding:
 .grade button{position:relative}.grade .conta-n{position:absolute;top:8px;right:8px;margin:0}
 dialog .linha-acao{border-bottom:1px solid var(--linha)}
 @media (max-width:599px){main.m-patrimonio .abas button{flex:auto;min-width:0;padding:8px 4px;font-size:.9rem}}
+/* ======== ver a senha e regras da senha nova ======== */
+.senha{position:relative;display:block}.senha input{padding-right:54px}
+.senha input::-ms-reveal{display:none}
+.senha button{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:46px;height:42px;min-height:0;padding:0;margin:0;border:0;background:none;color:var(--prata);display:grid;place-items:center;border-radius:8px}
+.senha button:hover,.senha button[aria-pressed=true]{color:var(--ambar)}
+.senha button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.senha button .risco{display:none}.senha button[aria-pressed=false] .risco{display:inline}
+.regras,.regras+p{text-align:left}
+.regras{list-style:none;padding:0;margin:10px 0 4px;font-size:.92rem;line-height:1.55;color:var(--prata)}
+.regras li::before{content:'○';display:inline-block;width:1.5em}
+.regras li.ok{color:var(--osso)}.regras li.ok::before{content:'✓';color:var(--ambar);font-weight:700}
+
 /* ======== fundo vivo: céu, floresta e corvos atrás das telas ======== */
 #ceu{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none;display:block}
 :root.sem-ceu #ceu{display:none}
@@ -490,7 +502,22 @@ function janela(titulo,html,aoSalvar,botao='Salvar',outro=''){      // outro: um
 }
 const campo=(nome,rotulo,valor='',tipo='text',extra='')=>`<label for="c_${nome}">${rotulo}</label>`+
   (tipo==='area'?`<textarea id="c_${nome}" name="${nome}" rows="4" ${extra}>${esc(valor)}</textarea>`
+  :tipo==='password'?comOlho(`<input id="c_${nome}" name="${nome}" type="password" ${extra}>`)
   :`<input id="c_${nome}" name="${nome}" type="${tipo}" value="${esc(valor)}" ${extra}>`);
+/* botão que mostra ou esconde a senha */
+function comOlho(input){return `<span class="senha">${input}<button type="button" data-ver aria-pressed="false" aria-label="Mostrar a senha" title="Mostrar a senha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.6-4.6 6-7 10-7s7.400 2.400 10 7c-2.600 4.600-6 7-10 7s-7.400-2.400-10-7z"/><circle cx="12" cy="12" r="3.200"/><path class="risco" d="M4 20 20 4"/></svg></button></span>`}
+function verSenha(b,mostrar){const i=b.parentNode.querySelector('input');i.type=mostrar?'text':'password';b.setAttribute('aria-pressed',mostrar);b.title=mostrar?'Esconder a senha':'Mostrar a senha';b.setAttribute('aria-label',b.title)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ver]');if(b)verSenha(b,b.getAttribute('aria-pressed')!=='true')});
+document.addEventListener('submit',ev=>ev.target.querySelectorAll('[data-ver][aria-pressed=true]').forEach(b=>verSenha(b,false)),true);
+/* a mesma regra é conferida no servidor, em conferirNovaSenha */
+const REGRAS_SENHA=[['10 caracteres ou mais',s=>s.length>=10],['Letra maiúscula e minúscula',s=>/[A-ZÀ-ÖØ-Þ]/.test(s)&&/[a-zß-öø-ÿ]/.test(s)],['Um número',s=>/[0-9]/.test(s)],['Um caractere especial, como ! @ # ?',s=>/[^A-Za-zÀ-ÿ0-9\s]/.test(s)]];
+document.addEventListener('input',ev=>{
+  const f=ev.target.form;if(!f||!['nova','repete'].includes(ev.target.name)||!f.nova||!f.repete)return;
+  const s=f.nova.value, ok=REGRAS_SENHA.map(([,t])=>t(s));
+  f.querySelectorAll('.regras li[data-r]').forEach(li=>li.classList.toggle('ok',ok[li.dataset.r]));
+  f.nova.setCustomValidity(ok.every(Boolean)?'':'A senha ainda não cumpre todas as regras da lista.');
+  f.repete.setCustomValidity(!f.repete.value||f.repete.value===s?'':'As duas senhas não são iguais.');
+});
 const lista=(nome,rotulo,opcoes,valor,extra='')=>`<label for="c_${nome}">${rotulo}</label><select id="c_${nome}" name="${nome}" ${extra}>${opcoes.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(valor)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const dadosDo=f=>Object.fromEntries(new FormData(f));
 const listaGraus=(nome,rotulo,valor,max=4)=>lista(nome,rotulo,GRAUS.slice(0,max+1).map((g,i)=>[i,g]),valor||0);
@@ -982,8 +1009,8 @@ function iniciarPush(){
 
 /* ---- botões ---- */
 const fechar=()=>$('#janela').close();
-const CAMPOS_SENHA=(l=>l.map(([n,r,a])=>`<label for="c_${n}">${r}</label><input id="c_${n}" name="${n}" type="password" autocomplete="${a}" required>`));
-const camposNova=CAMPOS_SENHA([['nova','Nova senha (mínimo 8 caracteres)','new-password'],['repete','Repita a nova senha','new-password']]).join('');
+const CAMPOS_SENHA=(l=>l.map(([n,r,a])=>`<label for="c_${n}">${r}</label>${comOlho(`<input id="c_${n}" name="${n}" type="password" autocomplete="${a}" required>`)}`));
+const camposNova=CAMPOS_SENHA([['nova','Nova senha','new-password'],['repete','Repita a nova senha','new-password']]).join(`<ul class="regras">${REGRAS_SENHA.map(([t],i)=>`<li data-r="${i}">${t}</li>`).join('')}</ul><p class="fraco">Não use seu nome nem o nome do coven.</p>`);
 const camposSenha=CAMPOS_SENHA([['atual','Senha atual','current-password']]).join('')+camposNova;
 function confirmar(b,fn){
   const volta=()=>{delete b.dataset.certeza;b.innerHTML=b._antes};
