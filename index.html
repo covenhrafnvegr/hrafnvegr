@@ -359,9 +359,6 @@ dialog .linha-acao{border-bottom:1px solid var(--linha)}
 main{background:color-mix(in srgb,var(--fundo) 38%,transparent)}
 :root.sem-ceu main{background:none}
 
-.lua-agora{display:flex;align-items:center;gap:12px;margin-top:12px;line-height:1.3}
-.lua-agora img{width:46px;height:46px;flex:none;border-radius:50%;box-shadow:0 0 14px rgba(150,175,235,.35)}
-.ola .lua-agora p{color:var(--osso);font-size:1rem}
 
 /* ======== do celular ao computador ======== */
 .lateral{display:none}
@@ -777,7 +774,7 @@ inicio(){
   const pend=temPainel()?totalPendencias():0; if(pend)info.push(link('painel',`${pend} pendência(s) da administração.`,'painel:pendencias'));
   if(!info.length){const p=aniversariantes().find(a=>a.aniversario>hojeMD);info.push(p?`Próximo aniversário: ${esc(nomeDe(p))}, dia ${p.aniversario.slice(3)}.`:'Sem novidades hoje.')}
   const bt=(t,i,n,q)=>`<button data-a="ir" data-v="${t}">${ico(i)}<span>${n}</span>${q?`<span class="conta-n">${q}</span>`:''}</button>`;
-  return `<div class="col-a"><div class="ola"><h1>Olá, ${esc(nomeDe(m))}</h1><p>${esc(cargoGrau(m))}</p>${luaDeAgora()}</div>`+avisoPush()+
+  return `<div class="col-a"><div class="ola"><h1>Olá, ${esc(nomeDe(m))}</h1><p>${esc(cargoGrau(m))}</p></div>`+avisoPush()+
   (P.situacao?regularize():e?`<section class="proximo">${lua(e.data)}<div class="corpo"><p class="quando">${faltam(e)}</p><h2>${esc(e.titulo)}</h2><p class="fraco">${br(e.data)} ${esc([tipoDe(e),e.hora,'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', '))}</p>${botoes(e)}</div></section>`:'<p class="caixa">Nenhuma data marcada.</p>')+
   `<section class="quadro" aria-label="Informações importantes"><ul>${info.map(x=>`<li>${x}</li>`).join('')}</ul></section>${minhasTarefas()}</div>
   <div class="col-b"><div class="duplo"><button class="freq" data-a="ir" data-v="frequencia"><b>${f.pct==null?'—':f.pct+'%'}</b>${medidor(f.pct)}Frequência na roda</button><button class="${cor}" data-a="ir" data-v="mensalidade"><b>${texto}</b>Mensalidade</button></div>
@@ -2270,21 +2267,6 @@ function formPend(p){janela(p.id?'Mudar tarefa':'Anotar uma tarefa',campo('titul
     async f=>{const d=dadosDo(f);if(d.membroId==='outro')d.membroId='';else d.responsavel='';await ge('pendencia',{id:p.id,reuniaoId:p.reuniaoId,...d},'Tarefa salva.');fechar()});
   const f=$('#janela form'), m=()=>{$('#pe_outro').hidden=f.membroId.value!=='outro'};f.membroId.onchange=m;m();
 }
-
-/* ---- a lua de agora, para a tela inicial ---- */
-const NOMES_LUA=['Lua nova','Lua crescente','Quarto crescente','Crescente gibosa','Lua cheia','Minguante gibosa','Quarto minguante','Lua minguante'];
-function nomeLua(f){const q=Math.round(f*4), perto=Math.abs(f*4-q)<.08;return NOMES_LUA[perto?(q%4)*2:Math.floor(f*4)*2+1]}      // nova, quartos e cheia valem por cerca de 14 horas antes e depois
-function proximaLua(ms){      // o instante da próxima fase principal
-  const q=(Math.floor(faseEm(ms)*4)+1)%4, falta=t=>((faseEm(t)-q/4+1.5)%1)-.5;
-  let a=ms, b=ms+36e5;while(falta(b)<0)a=b,b+=36e5*3;
-  for(let i=0;i<22;i++){const m=(a+b)/2;falta(m)<0?a=m:b=m}
-  return {nome:NOMES_LUA[q*2],em:b};
-}
-function luaDeAgora(){
-  const t=Date.now(), f=faseEm(t), p=proximaLua(t), d=new Date(p.em);
-  return `<div class="lua-agora"><img src="${luaImg(f)}" alt=""><p><b>${nomeLua(f)}</b>, ${Math.round((1-Math.cos(2*Math.PI*f))*50)}% iluminada<br><span class="fraco">${p.nome} em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}, às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></p></div>`;
-}
-setInterval(()=>{const e=$('.lua-agora');if(e&&!document.hidden)e.outerHTML=luaDeAgora()},6e5);
 
 /* ---- fundo vivo: céu com a lua de hoje, floresta e corvos. Reage ao mouse, ao toque e à rolagem ---- */
 const CEU=(()=>{
