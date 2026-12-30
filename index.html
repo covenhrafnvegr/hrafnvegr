@@ -446,6 +446,33 @@ main{background:color-mix(in srgb,var(--fundo) 38%,transparent)}
 @media (min-width:1100px){main.m-inicio,header:has(~main.m-inicio){max-width:min(1560px,calc(100% - 48px))}}
 @media (pointer:coarse){button.fino{min-height:38px;padding:6px 12px}button.texto{min-height:36px}}
 @media print{#ceu,.lateral{display:none!important}#app:has(>.lateral){padding-left:0}main,main.m-inicio{display:block;border:0;background:none;max-width:none}}
+/* ======== leitor de PDF ======== */
+.livro-c{display:flex;flex-direction:column;min-width:0}
+.estante button.ler,button.ler{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:38px;margin:6px 0 0;padding:4px;border:1px solid var(--ambar);border-radius:6px;background:var(--cartao);color:var(--ambar);font-size:.82rem;line-height:1.1}.estante button.ler{margin-top:auto;align-self:stretch}.estante .livro-c>button:first-child{margin-bottom:6px;width:100%}
+button.ler svg.i{width:18px;height:18px;color:inherit;flex:none}.linhas button.ler{width:auto;padding:4px 10px}
+#janela [data-a=abrir] svg.i{width:20px;height:20px;color:inherit;vertical-align:-4px}
+@media (max-width:480px){.estante button.ler svg.i{display:none}}
+dialog#leitor{position:fixed;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#17130f;color:#eceef5;overflow:hidden;transform:none;animation:none}
+#leitor[open]{display:flex;flex-direction:column}
+#leitor button{background:#2a241d;border-color:#51473a;color:#f3ede2;min-height:42px;min-width:42px;margin:0;flex:none}#leitor button:disabled{opacity:.35}
+.l-topo,.l-pe{display:flex;gap:6px;align-items:center;padding:8px 10px;flex:none;background:#211c16}
+.l-topo{padding-top:max(8px,env(safe-area-inset-top))}.l-pe{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.l-topo h3{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;font-size:1.15rem}
+.l-pe input{flex:1;min-width:0;accent-color:#e0a93f;padding:0}.l-num{min-width:6.2em;text-align:center;font-variant-numeric:tabular-nums}.l-pe button{font-size:1.6rem;line-height:1;padding:4px 14px}
+.l-mesa{flex:1;min-height:0;display:flex;overflow:hidden;padding:10px;outline:0;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab}
+.l-mesa.com-zoom{overflow:auto;touch-action:auto;cursor:auto}
+.l-espera{margin:auto;padding:20px;text-align:center}
+.l-livro{position:relative;margin:auto;flex:none;perspective:2400px}
+.l-folha{position:absolute;top:0;right:0;width:100%;height:100%;background:#fff;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.55)}
+.duas .l-folha{width:50%}.l-e{right:auto;left:0}.l-livro:not(.duas) .l-e{display:none}
+.l-folha.vazia{background:none;box-shadow:none}
+.l-folha canvas{width:100%;height:100%;object-fit:contain;display:block;opacity:0;pointer-events:none}.l-folha canvas.ok{opacity:1}
+.duas .l-e:not(.vazia)::after,.duas .l-d:not(.vazia)::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.28),transparent 9%)}.duas .l-d:not(.vazia)::after{background:linear-gradient(to right,rgba(0,0,0,.28),transparent 9%)}
+.l-vira{position:absolute;top:0;right:0;width:100%;height:100%;transform-origin:left center;transform-style:preserve-3d;z-index:2;will-change:transform}.duas .l-vira{width:50%}
+.l-vira .l-folha{width:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}.l-verso{transform:rotateY(180deg)}
+.l-livro:not(.duas) .l-verso{background:#f3efe6}
+.l-vira .l-folha::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:var(--sombra,0);background:linear-gradient(to right,rgba(0,0,0,.45),rgba(0,0,0,.05) 45%,rgba(255,255,255,.12) 60%,rgba(0,0,0,.25))}
+@media (max-width:480px){.l-topo [data-l=baixar]{font-size:.9rem;padding:6px 8px}.l-topo [data-l=fechar]{font-size:.9rem;padding:6px 8px}}
 </style>
 </head>
 <body>
@@ -454,6 +481,7 @@ main{background:color-mix(in srgb,var(--fundo) 38%,transparent)}
 <div id="aviso" role="status" popover="manual"></div>
 <dialog id="janela"></dialog>
 <dialog id="gaveta" class="gaveta" aria-label="Menu"></dialog>
+<dialog id="leitor" aria-label="Leitor de PDF"></dialog>
 <script src="config.js?v=2"></script>
 <script>
 "use strict";
@@ -465,7 +493,7 @@ const br=d=>d?d.slice(0,10).split('-').reverse().join('/'):'';
 const dias=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
 const guardar=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const lembrar=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-let token=lembrar('hv_token'), OFF=false, resumoDe=null, P=null, tela='inicio', pushIniciado=false, calMes='', calDia='', REL=null;
+let token=lembrar('hv_token'), OFF=false, resumoDe=null, P=null, tela='inicio', calMes='', calDia='', REL=null;
 function tema(t){document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='dia'?'#eceef1':'#000000'}
 tema(lembrar('hv_tema')==='dia'?'dia':'noite');
 const CORVO='<path fill="currentColor" d="M18 63C22 41 37 28 55 29c9 0 15 4 19 10l20 9-21 2c-2 3-2 6-1 9 3 9 1 18-4 25l-5-9-3 12-6-10-6 11-3-14c-8 1-15-3-18-9z"/><circle cx="62" cy="42" r="3" fill="var(--fundo,#0f1526)"/>';
@@ -549,9 +577,9 @@ function mostrarErro(msg){
 }
 async function agir(acao,d,msg){P=await chamar(acao,d);esquecerRegistro();desenhar();if(msg)avisar(msg);return P.extra}
 async function sair(avisarServidor=true){
-  if(avisarServidor) await chamar('sair').catch(()=>{});
-  token=null;P=null;OFF=false;guardar('hv_token',null);guardar('hv_resumo',null);limparModulos();
-  if(window.OneSignalDeferred) OneSignalDeferred.push(os=>os.logout());
+  const avisos=await largarAvisos();      // sem ninguém logado, este aparelho não recebe avisos
+  if(avisarServidor) await chamar('sair',{avisos}).catch(()=>{});
+  token=null;P=null;OFF=false;PDF_ABERTO=null;guardar('hv_token',null);guardar('hv_resumo',null);limparModulos();
   $('#janela').close();desenhar();
 }
 
@@ -732,8 +760,8 @@ function cartaoReuniao(e){
   return `<article class="item ev"><div class="dia">${arte(e)}${e.data.slice(8)}<small>${nomeMes(e.data).slice(0,3)}</small></div><div class="corpo"><h3>${esc(e.titulo)}</h3><p class="fraco">${esc([semana(e.data),'Reunião',e.hora,'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', '))}</p>${e.pauta?`<p class="pre">${esc(e.pauta)}</p>`:''}
   ${vale?`<div class="acoes">${b('vou','Vou','sim')}${b('nao','Não vou','nao')}<button data-a="agenda" data-id="${e.id}">Pôr na minha agenda</button></div>${e.vao?`<p class="fraco">${e.vao} confirmado(s)</p>`:''}`:''}</div></article>`;
 }
-/* o servidor confere de novo: o que já passou pode ser excluído; sabás e luas cheias futuros, não */
-const podeExcluir=e=>pode('eventos')&&(!e.extra||supremo())&&(e.data<P.hoje||e.tipo==='outro'||(e.tipo==='esbá'&&!e.chave));
+/* o servidor confere de novo: quem cuida do calendário exclui qualquer data */
+const podeExcluir=e=>pode('eventos')&&(!e.extra||supremo());
 function cartaoEvento(e){
   if(e.tipo==='reuniao')return cartaoReuniao(e);
   const passou=e.data<P.hoje, r=minha(e), vao=P.respostas.filter(x=>x.eventoId===e.id&&x.resposta==='vou').length, prox=e.id===P.proximo;
@@ -747,7 +775,7 @@ function cartaoEvento(e){
     pode('eventos')&&!passou?`<button data-a="lembrar" data-id="${e.id}">Avisar os membros</button>`:'',
     gestor()&&prox?`<button data-a="quemvai" data-id="${e.id}">${vao} confirmado(s)</button>`:'',
     pode('eventos')?`<button data-a="evento" data-id="${e.id}">Alterar</button>`:'',
-    passou&&podeExcluir(e)?`<button data-a="excluirEvento" data-id="${e.id}">Excluir</button>`:''].join('');
+    podeExcluir(e)?`<button data-a="excluirEvento" data-id="${e.id}">Excluir</button>`:''].join('');
   const linha=[semana(e.data),tipoDe(e),e.hora,e.extra?'':'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', ');
   const pr=PRESENCA[r.presenca];
   return `<article class="item ev"><div class="dia">${arte(e)}${e.data.slice(8)}<small>${nomeMes(e.data).slice(0,3)}</small></div><div class="corpo">
@@ -781,7 +809,8 @@ function cartaoVotacao(v){
 }
 const lido=id=>P.lidos.includes(id), marcaLido=id=>lido(id)?'<small class="lido">✓ Lido</small>':'';
 const botaoLido=(id,item)=>`<button type="button" class="${lido(id)?'lido':''}" aria-pressed="${lido(id)}" data-a="lido" data-id="${id}" data-v="${item}">${lido(id)?'✓ Lido (desmarcar)':'Marcar como lido'}</button>`;
-const livroCartao=l=>`<button data-a="livro" data-id="${l.id}">${jpeg(l.capa)?`<img class="capa" src="${l.capa}" alt="">`:'<span class="capa"></span>'}<span>${esc(l.titulo)}</span>${l.status==='pendente'?'<small class="quando">Em análise</small>':l.status==='recusado'?'<small class="falta">Recusado</small>':marcaLido(l.id)}</button>`;
+const botaoLer=l=>l.tipo!=='arquivo'||l.status==='recusado'?'':`<button type="button" class="fino ler" data-a="abrir" data-id="${l.id}" aria-label="Modo leitura: ${esc(l.titulo)}">${ico('livro')}<b>Modo leitura</b></button>`;
+const livroCartao=l=>`<div class="livro-c"><button data-a="livro" data-id="${l.id}">${jpeg(l.capa)?`<img class="capa" src="${l.capa}" alt="">`:'<span class="capa"></span>'}<span>${esc(l.titulo)}</span>${l.status==='pendente'?'<small class="quando">Em análise</small>':l.status==='recusado'?'<small class="falta">Recusado</small>':marcaLido(l.id)}</button>${botaoLer(l)}</div>`;
 const listaLivros=(chave,l,vazio)=>paginar(chave,l,livroCartao,{antes:'<div class="estante">',depois:'</div>',vazio});
 function estante(){
   const q=FILTROS.livros.busca, l=P.livros.filter(l=>l.status!=='pendente'&&l.status!=='recusado'&&(!FILTROS.livros.lido||lido(l.id)===(FILTROS.livros.lido==='sim'))&&bate(q,l.titulo,l.tags,l.categoria,l.autor)).sort((a,b)=>a.titulo.localeCompare(b.titulo));
@@ -934,8 +963,8 @@ conta(){
   return `<div class="centro-t">${avatar(m,'grande')}<h1>${esc(nomeDe(m))}</h1><p class="fraco">${esc(cargoGrau(m))}</p><p>${etiqueta(P.categoria)}</p>${P.motivos.length?`<p class="falta">Motivo: ${esc(porque(P))}</p>`:''}</div>
   ${abas('conta',[['perfil','Minha ficha'],['caminho','Meu Caminho'],['config','Configurações']])}`+
   (v==='caminho'?`<h2>Meu Caminho</h2>${trilha(m)}${supremo()?`<div class="acoes"><button data-a="datas" data-id="${m.id}">Alterar datas</button></div>`:pedidoAberto('datas','')?'<p class="quando">Seu pedido de correção das datas está em análise.</p>':`<div class="acoes"><button data-a="solicitar" data-v="datas">Pedir correção das datas</button></div><p class="fraco">A mudança só vale depois de autorizada pelo Alto Sacerdote ou pelo Escriba.</p>`}<h2>Selos</h2>${P.conquistas.length?`<div class="selos">${P.conquistas.map(selo).join('')}</div>`:'<p class="fraco">Seus selos aparecem aqui ao completar um ano do seu juramento ou fechar uma roda com 100%.</p>'}`
-  :v==='config'?`<h2>Acesso e avisos</h2><div class="acoes"><button data-a="senha">Alterar senha</button><button data-a="push">Ativar avisos neste aparelho</button>${temPainel()?'<button data-a="esquecerAparelhos">Voltar a pedir o código em todos os aparelhos</button>':''}<button data-a="sair">Sair</button></div>
-    <p style="margin-top:12px">Como você recebe os avisos: <b>${COMO_AVISAR.find(x=>x[0]===(m.avisos||''))[1].toLowerCase()}</b></p><div class="acoes"><button data-a="comoAvisar">Mudar</button></div>
+  :v==='config'?`<h2>Acesso</h2><div class="acoes"><button data-a="senha">Alterar senha</button>${temPainel()?'<button data-a="esquecerAparelhos">Voltar a pedir o código em todos os aparelhos</button>':''}<button data-a="sair">Sair</button></div>
+    ${configAvisos()}<p style="margin-top:12px">Como você recebe os avisos: <b>${COMO_AVISAR.find(x=>x[0]===(m.avisos||''))[1].toLowerCase()}</b></p><div class="acoes"><button data-a="comoAvisar">Mudar</button></div>
     <h2>Aparência</h2><div class="chave"><span>Fundo animado<br><span class="fraco">Toque num espaço vazio para soltar os corvos. Desligue para poupar bateria.</span></span><button role="switch" aria-checked="${CEU.ligado()}" aria-label="Fundo animado" data-a="ceu"><i></i></button></div>
     <h2>Meus dados</h2><p class="fraco">Baixe uma cópia do que o coven guarda sobre você ou peça a exclusão.</p><div class="acoes">${exporte('exportarMeus')}<button data-a="solicitar" data-v="exclusao">Pedir exclusão</button></div>`
   :`<label for="foto">Trocar foto de perfil</label><input id="foto" type="file" accept="image/*">
@@ -991,7 +1020,7 @@ function desenhar(){
   }
   if(P.trocar){
     app.innerHTML=`<form class="entrada" id="nova">${botaoSol()}<h1>Crie sua senha</h1><p>A senha recebida é provisória.</p>${camposSenha}<button class="forte">Salvar nova senha</button><button type="button" data-a="sair" style="margin-top:10px">Sair</button></form>`;
-    $('#nova').onsubmit=ev=>{ev.preventDefault();agir('trocarSenha',{...dadosDo(ev.target),aparelhos:meusAparelhos()},'Senha criada.').then(iniciarPush).catch(()=>{})};
+    $('#nova').onsubmit=ev=>{ev.preventDefault();agir('trocarSenha',{...dadosDo(ev.target),aparelhos:meusAparelhos()},'Senha criada.').then(()=>iniciarPush()).catch(()=>{})};
     return;
   }
   if(!eu().consentimento){
@@ -1073,26 +1102,55 @@ function enquadrar(img,salvar,voltar){      // salvar e voltar: quando a foto n�
 }
 const lerArquivo=a=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({nome:a.name,base64:r.result.split(',')[1]});r.onerror=no;r.readAsDataURL(a)});
 
-/* ---- notificações (OneSignal) ---- */
-const noIphone=()=>/iP(hone|ad|od)/.test(navigator.userAgent);
+/* ---- avisos neste aparelho: só chegam depois que a pessoa permite ---- */
+const noIphone=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const instalado=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const temAvisos=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!window.SERVIDOR_LOCAL&&!!(P&&P.chaveAvisos);
+const chaveAviso=()=>{try{return JSON.parse(lembrar('hv_avisos'))||{}}catch(e){return {}}};
+const avisosLigados=()=>temAvisos()&&Notification.permission==='granted'&&!!chaveAviso().chave&&!lembrar('hv_avisos_nao');
+const DICA_IPHONE='No iPhone, para receber avisos: abra o app no Safari, toque em Compartilhar, depois em "Adicionar à Tela de Início", e abra pelo ícone novo.';
+const BLOQUEADO='Os avisos estão bloqueados neste navegador. Toque no cadeado ao lado do endereço (ou nas configurações do aparelho), abra Notificações e escolha Permitir.';
 function avisoPush(){
-  if(noIphone()&&!instalado())return '<p class="caixa">No iPhone, para receber avisos: toque em Compartilhar, depois em "Adicionar à Tela de Início", e abra o app pelo ícone novo.</p>';
-  if(window.Notification&&Notification.permission==='default'&&P.appId)return '<div class="caixa"><p>Ative os avisos para o celular tocar quando uma data se aproximar.</p><div class="acoes"><button class="forte" data-a="push">Ativar avisos</button></div></div>';
+  if(noIphone()&&!instalado())return `<p class="caixa">${DICA_IPHONE}</p>`;
+  if(temAvisos()&&!avisosLigados()&&Notification.permission==='default'&&!lembrar('hv_avisos_nao'))return '<div class="caixa"><p>Receba neste aparelho os avisos de datas, tarefas e votações.</p><div class="acoes"><button class="forte" data-a="push">Ativar avisos</button></div></div>';
   return '';
 }
-function iniciarPush(){
-  if(!P||!P.appId||window.SERVIDOR_LOCAL)return;
-  const base=location.pathname.replace(/[^/]*$/,'');
-  window.OneSignalDeferred=window.OneSignalDeferred||[];
-  if(!pushIniciado){
-    pushIniciado=true;
-    const id=P.appId;
-    OneSignalDeferred.push(os=>os.init({appId:id,serviceWorkerPath:base.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:base}}));
-    const s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;document.head.append(s);
-  }
-  const meu=eu().id;OneSignalDeferred.push(os=>os.login(meu));
+function configAvisos(){
+  const s=avisosLigados()?['Ativados neste aparelho.','<button data-a="testarAviso">Enviar um teste</button><button data-a="desligarPush">Desligar neste aparelho</button>']
+    :noIphone()&&!instalado()?[DICA_IPHONE,'']:!temAvisos()?['Este navegador não recebe avisos.','']:Notification.permission==='denied'?[BLOQUEADO,'']:['Desligados neste aparelho.','<button class="forte" data-a="push">Ativar avisos neste aparelho</button>'];
+  return `<h2>Avisos</h2><p>${s[0]}</p>${s[1]?`<div class="acoes">${s[1]}</div>`:''}`;
 }
+/* conversa em segundo plano, sem travar os botões */
+const quieto=async(acao,d)=>{const r=await (await fetch(window.CONFIG.API_URL,{method:'POST',body:JSON.stringify({acao,token,d})})).json();if(!r.ok)throw new Error(r.erro);return r.dados};
+const guardaAviso=async(k,v)=>{const c=await caches.open('hrafnvegr-avisos'),u=new URL(k,location.origin+location.pathname.replace(/[^/]*$/,'')).href;return v==null?c.delete(u):c.put(u,new Response(JSON.stringify(v)))};
+async function inscrever(pediu,pedir){
+  const de=token, k=Uint8Array.from(atob(P.chaveAvisos.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)), reg=await navigator.serviceWorker.ready;
+  let s=await reg.pushManager.getSubscription();
+  if(s){const o=s.options&&s.options.applicationServerKey&&new Uint8Array(s.options.applicationServerKey);if(o&&(o.length!==k.length||o.some((x,i)=>x!==k[i]))){await s.unsubscribe();s=null}}
+  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+  const r=await pedir('ativarAvisos',{endpoint:s.endpoint,chave:chaveAviso().chave,pediu});
+  if(token!==de)return;      // saiu enquanto esperava
+  guardar('hv_avisos',JSON.stringify({chave:r.chave,em:Date.now(),de:eu().id}));guardar('hv_avisos_nao',null);
+  await guardaAviso('aparelho',{api:window.CONFIG.API_URL,chave:r.chave});
+}
+function iniciarPush(refazer){
+  if(!temAvisos()||P.trocar||!eu().consentimento||(noIphone()&&!instalado()))return;
+  if(lembrar('hv_avisos_nao')==='desligado')return;
+  if(Notification.permission==='granted'){
+    const c=chaveAviso();if(refazer===true||!c.chave||c.de!==eu().id||Date.now()-c.em>864e5)inscrever(false,quieto).then(()=>{if(!$('dialog[open]'))desenhar()}).catch(e=>console.warn(e));
+    return;
+  }
+  if(Notification.permission!=='default'||lembrar('hv_avisos_nao')||$('dialog[open]'))return;
+  janela('Quer receber os avisos neste aparelho?','<p style="margin-top:12px">Lembretes de datas, tarefas, votações e respostas aos seus pedidos chegam como notificação, mesmo com o app fechado.</p><p class="fraco">O texto pode aparecer na tela bloqueada. Depois de tocar em Permitir, o navegador pergunta de novo: confirme lá também. Você pode desligar quando quiser em Configurações.</p>',async()=>{fechar();await A.push()},'Permitir');
+  const f=$('#janela [data-fechar]');f.textContent='Agora não';f.onclick=()=>{guardar('hv_avisos_nao','agora');fechar();desenhar()};
+}
+async function largarAvisos(){
+  const c=chaveAviso().chave;guardar('hv_avisos',null);
+  try{await guardaAviso('aparelho',null);const r=await navigator.serviceWorker.getRegistration(),s=r&&await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}
+  return c;
+}
+const telaPedida=t=>{if(P&&!P.trocar&&TELAS[t])abrirTela(t).catch(()=>{})};
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.tela)(async()=>{if(token)P=await chamar('dados').catch(()=>P);telaPedida(ev.data.tela)})()});
 
 /* ---- botões ---- */
 const fechar=()=>$('#janela').close();
@@ -1118,7 +1176,7 @@ const A={
   excluirTarefa(b){return confirmar(b,async()=>{await agir('excluirTarefa',{id:b.dataset.id},'Tarefa excluída.');P.tarefas.some(t=>t.arquivada)?A.tarefasArquivadas():fechar()})},
   tarefasArquivadas(){janela('Tarefas arquivadas',paginar('mtar_arq',P.tarefas.filter(t=>t.arquivada).sort((a,b)=>b.concluidaEm.localeCompare(a.concluidaEm)),linhaTarefa))},
   respReuniao(b){return agir('responderReuniao',{id:b.dataset.id,resposta:b.dataset.v},b.dataset.v==='vou'?'Presença confirmada.':'Ausência registrada.')},
-  comoAvisar(){janela('Como quero receber os avisos',lista('avisos','Enviar',COMO_AVISAR,eu().avisos||'')+'<p class="fraco">Os avisos também ficam sempre guardados na tela Avisos. Para receber no celular, toque em "Ativar avisos neste aparelho", em Configurações.</p>',async f=>{await agir('preferirAvisos',dadosDo(f),'Preferência salva.');fechar()})},
+  comoAvisar(){janela('Como quero receber os avisos',lista('avisos','Enviar',COMO_AVISAR,eu().avisos||'')+'<p class="fraco">Os avisos também ficam sempre guardados na tela Avisos. Para receber no celular, ative os avisos do aparelho em Configurações.</p>',async f=>{await agir('preferirAvisos',dadosDo(f),'Preferência salva.');fechar()})},
   /* organização do rito: quem organiza escreve as funções; os membros colaboram com os pratos do banquete */
   rito(b){
     const e=P.eventos.find(x=>x.id===b.dataset.id), org=P.organizaRito, livre=!P.situacao, l=P.ritos.filter(x=>x.eventoId===e.id);
@@ -1150,12 +1208,16 @@ const A={
     },'Enviar código');
   },
   esquecerAparelhos(b){confirmar(b,async()=>{await agir('esquecerAparelhos',{},'Todos os aparelhos vão pedir o código de novo.');guardar('hv_aparelhos',null)})},
-  senha(){janela('Alterar senha',camposSenha,async f=>{await agir('trocarSenha',{...dadosDo(f),aparelhos:meusAparelhos()},'Senha alterada.');fechar()})},
-  push(){
-    if(!P.appId||window.SERVIDOR_LOCAL)return avisar('Os avisos no celular funcionam depois da instalação (veja o guia).');
-    if(noIphone()&&!instalado())return avisar('Primeiro adicione o app à Tela de Início.');
-    OneSignalDeferred.push(async os=>{await os.User.PushSubscription.optIn();avisar(os.Notifications.permission?'Avisos ativados.':'Os avisos estão bloqueados. Libere nas configurações do navegador.');desenhar()});
+  senha(){janela('Alterar senha',camposSenha,async f=>{await agir('trocarSenha',{...dadosDo(f),aparelhos:meusAparelhos()},'Senha alterada.');fechar();iniciarPush(true)})},
+  async push(){
+    if(noIphone()&&!instalado())return avisar(DICA_IPHONE);
+    if(!temAvisos())return avisar('Este navegador não recebe avisos.');
+    const ok=await Notification.requestPermission();
+    if(ok!=='granted'){desenhar();return avisar(ok==='denied'?BLOQUEADO:'Os avisos não foram ativados: faltou permitir na pergunta do navegador.',true)}
+    try{await inscrever(true,chamar);desenhar();avisar('Avisos ativados neste aparelho.')}catch(e){console.warn(e);if(!e.mostrado)avisar('O navegador não conseguiu ativar os avisos. Confira a internet e tente de novo.',true)}
   },
+  desligarPush(b){confirmar(b,async()=>{const chave=await largarAvisos();guardar('hv_avisos_nao','desligado');await chamar('desligarAvisos',{chave});desenhar();avisar('Avisos desligados neste aparelho.')})},
+  async testarAviso(){await chamar('testarAviso',{chave:chaveAviso().chave}).then(()=>avisar('Teste enviado. Ele chega em alguns segundos.'),()=>{})},
   resp(b){agir('responder',{eventoId:b.dataset.id,resposta:b.dataset.v},b.dataset.v==='vou'?'Presença confirmada.':'Ausência registrada.')},
   lembrar(b){agir('lembrar',{id:b.dataset.id},'Aviso enviado.')},
   quemvai(b){
@@ -1199,8 +1261,8 @@ const A={
     exportar(b.dataset.v,{arquivo:titulo,titulo,sub:REL.de?`De ${br(REL.de)} a ${br(REL.ate)}`:'',responsavel:nomeDe(eu()),secoes:[{colunas:REL.colunas,linhas}]});
   },
   excluirEvento(b){
-    const e=P.eventos.find(x=>x.id===b.dataset.id), n=P.respostas.filter(x=>x.eventoId===e.id&&x.presenca).length;
-    janela('Excluir data',`<p style="margin-top:12px"><b>${esc(e.titulo)}</b><br>${br(e.data)}, ${semana(e.data)}</p>${n?`<p class="falta">Essa data tem chamada de ${n} pessoa(s). As presenças e faltas também serão apagadas, e a frequência de todos será recalculada.</p>`:''}<p class="fraco">Não dá para desfazer.</p>`,
+    const e=P.eventos.find(x=>x.id===b.dataset.id), n=P.respostas.filter(x=>x.eventoId===e.id&&x.presenca).length, v=e.data>=P.hoje?P.respostas.filter(x=>x.eventoId===e.id&&x.resposta==='vou').length:0;
+    janela('Excluir data',`<p style="margin-top:12px"><b>${esc(e.titulo)}</b><br>${br(e.data)}, ${semana(e.data)}</p>${n?`<p class="falta">Essa data tem chamada de ${n} pessoa(s). As presenças e faltas também serão apagadas, e a frequência de todos será recalculada.</p>`:''}${v?`<p class="falta">${v} pessoa(s) já confirmaram que vão. Elas não são avisadas automaticamente.</p>`:''}${e.data>=P.hoje&&(e.tipo==='sabá'||e.chave)?'<p class="falta">Essa data faz parte da Roda do Ano e não volta sozinha. Se só mudou o dia, prefira Alterar.</p>':''}<p class="fraco">Não dá para desfazer.</p>`,
       async()=>{await agir('excluirEvento',{id:e.id},'Data excluída.');fechar()},'Excluir data');
   },
   verLista(b){baixarArquivo('lista',b.dataset.id,true)},
@@ -1286,7 +1348,7 @@ const A={
   livro(b){
     const l=P.livros.find(x=>x.id===b.dataset.id), cura=pode('biblioteca');
     janela(l.titulo,`<div class="centro-t" style="margin-top:12px">${jpeg(l.capa)?`<img class="capa" style="width:150px;margin:0 auto" src="${l.capa}" alt="">`:''}</div><p>${esc([l.autor,l.edicao].filter(Boolean).join(', '))}</p><p class="fraco">${l.tags?'Tags: '+esc(l.tags)+'. ':''}${l.status==='pendente'?'Aguardando aprovação.':l.status==='recusado'?'Envio recusado.':'Liberado a partir de '+GRAUS[l.grauMinimo||0]+'.'}${l.enviadoPor?' Enviado por '+esc(l.enviadoPor)+'.':''}</p>
-      ${l.tipo==='texto'?`<div style="white-space:pre-wrap">${esc(l.conteudo)}</div>`:''}<div class="acoes">${l.status==='recusado'?'':l.tipo==='arquivo'?`<button type="button" class="forte" data-a="abrir" data-id="${l.id}">Baixar PDF</button>`:/^https?:\/\//i.test(l.conteudo)?`<a href="${esc(l.conteudo)}" target="_blank" rel="noopener noreferrer">Abrir link</a>`:''}
+      ${l.tipo==='texto'?`<div style="white-space:pre-wrap">${esc(l.conteudo)}</div>`:''}<div class="acoes">${l.status==='recusado'?'':l.tipo==='arquivo'?`<button type="button" class="forte" data-a="abrir" data-id="${l.id}">${ico('livro')} Modo leitura${+lembrar(chavePagina('livro_'+l.id))>1?' (página '+(+lembrar(chavePagina('livro_'+l.id)))+')':''}</button><button type="button" data-a="baixarDireto" data-v="livro" data-id="${l.id}">Baixar PDF</button>`:/^https?:\/\//i.test(l.conteudo)?`<a href="${esc(l.conteudo)}" target="_blank" rel="noopener noreferrer">Abrir link</a>`:''}
       ${l.status==='pendente'||l.status==='recusado'?'':botaoLido(l.id,'')}${cura?`<button type="button" data-a="editarLivro" data-id="${l.id}">Editar livro</button><button type="button" data-a="excluirLivro" data-id="${l.id}">Excluir</button>`:''}</div>
       ${cura&&l.status==='pendente'?listaGraus('grauMinimo','Liberar a partir de',0)+`<div class="acoes"><button type="button" class="forte" data-a="aprovar" data-id="${l.id}">Aprovar</button><button type="button" data-a="recusarLivro" data-id="${l.id}">Recusar</button></div>`:''}`);
   },
@@ -1306,7 +1368,7 @@ const A={
     janela('Editar livro',campo('titulo','Nome do livro',l.titulo,'text','required')+campo('autor','Autor',l.autor)+campo('edicao','Edição',l.edicao)+campo('tags','Tags',l.tags)+listaGraus('grauMinimo','Liberado a partir de',l.grauMinimo)+'<label for="c_capa">Trocar capa (opcional)</label><input id="c_capa" type="file" accept="image/*">',
       async f=>{const d={id:l.id,...dadosDo(f)},c=$('#c_capa').files[0];if(c)d.capa=await reduzir(c,240,336);await agir('editarLivro',d,'Livro atualizado.');fechar()});
   },
-  abrir(b){return baixarArquivo('livro',b.dataset.id)},
+  abrir(b){const l=P.livros.find(x=>x.id===b.dataset.id);return lerPdf('livro_'+l.id,l.titulo,()=>chamar('arquivo',{tipo:'livro',id:l.id}))},
 
   votar(b){agir('votar',{id:b.dataset.id,opcao:b.dataset.v},'Voto registrado. Você pode mudar até o encerramento.')},
   indicar(){formCand(rascCand||{},{novo:true})},
@@ -1385,14 +1447,15 @@ async function iniciar(){
     iniciar.tentou=true;const s=document.createElement('script');s.src='config.js?t='+Date.now();s.onload=s.onerror=()=>iniciar();document.head.append(s);return;
   }
   if(!window.SERVIDOR_LOCAL&&!(window.CONFIG&&CONFIG.API_URL)){$('#app').innerHTML='<p class="entrada">Falta colocar o endereço do servidor no arquivo config.js. Veja o passo a passo.</p>';return}
-  if(token){try{P=await chamar('dados');iniciarPush()}catch(e){OFF=!!token}}      // se a sessão tivesse acabado, o token já teria sido apagado
+  if(token){try{P=await chamar('dados');setTimeout(iniciarPush,0)}catch(e){OFF=!!token}}      // se a sessão tivesse acabado, o token já teria sido apagado
   desenhar();
+  const t=/^#tela=(\w+)$/.exec(location.hash);if(t){history.replaceState(null,'',location.pathname);telaPedida(t[1])}
 }
 addEventListener('online',()=>{if(OFF)A.reconectar()});
-/* Guarda a página no aparelho, para o app abrir mesmo sem internet. Se o serviço de avisos já registrou o dele, vale o mesmo arquivo. */
+/* Guarda a página no aparelho, para o app abrir mesmo sem internet. O mesmo arquivo mostra os avisos. */
 if('serviceWorker' in navigator&&!window.SERVIDOR_LOCAL&&location.protocol==='https:')addEventListener('load',()=>{
   const base=location.pathname.replace(/[^/]*$/,'');
-  navigator.serviceWorker.getRegistration(base).then(r=>r||navigator.serviceWorker.register(base+'OneSignalSDKWorker.js',{scope:base})).catch(()=>{});
+  navigator.serviceWorker.register(base+'OneSignalSDKWorker.js',{scope:base}).catch(()=>{});
 });
 
 /* ======== apoio aos módulos ======== */
@@ -1446,13 +1509,146 @@ async function ajustar(arq,lado,maximo){          // reduz mantendo a proporçã
   return s;
 }
 const bytesDe=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+/* ======== leitor de PDF: as páginas viram como num livro ======== */
+let LEITOR=null, PDF_ABERTO=null, pdfjs=null;
+async function motorPdf(){
+  if(!pdfjs){const m=await import(new URL('leitor-pdf.js?v=1',location.href).href);m.GlobalWorkerOptions.workerSrc=new URL('leitor-pdf-apoio.js?v=1',location.href).href;pdfjs=m}
+  return pdfjs;
+}
+const chavePagina=k=>'hv_pag_'+k;
+async function lerPdf(chave,nome,buscar){
+  const d=$('#leitor');
+  d.innerHTML=`<div class="l-topo"><h3>${esc(nome)}</h3><button type="button" data-l="menos" aria-label="Diminuir">−</button><button type="button" data-l="mais" aria-label="Aumentar">+</button><button type="button" data-l="baixar">Baixar</button><button type="button" data-l="fechar">Fechar</button></div>
+  <div class="l-mesa" tabindex="0"><p class="l-espera" role="status">Abrindo o livro…</p><div class="l-livro" hidden><div class="l-folha l-e"></div><div class="l-folha l-d"></div><div class="l-vira" hidden><div class="l-folha l-frente"></div><div class="l-folha l-verso"></div></div></div></div>
+  <div class="l-pe"><button type="button" data-l="volta" aria-label="Página anterior">‹</button><input type="range" min="1" max="1" value="1" aria-label="Ir para a página"><span class="l-num" role="status"></span><button type="button" data-l="passa" aria-label="Próxima página">›</button></div>`;
+  const L=LEITOR={d,chave,nome,p:1,n:0,z:1,duas:false,cache:new Map(),vez:0,virando:false};
+  if(!d.open)d.showModal();
+  d.onclose=()=>{if(LEITOR===L)LEITOR=null;L.fim=true;L.obs&&L.obs.disconnect();L.doc&&L.doc.loadingTask.destroy();L.cache.clear();d.innerHTML=''};
+  const q=s=>d.querySelector(s);
+  d.onclick=ev=>{const b=ev.target.closest('[data-l]');if(!b)return;const a=b.dataset.l;
+    if(a==='fechar')d.close();else if(a==='baixar'){if(L.arq)baixar(L.arq.nome,bytesDe(L.arq.base64),L.arq.mime)}
+    else if(a==='passa')virar(L,1);else if(a==='volta')virar(L,-1);else zoomLeitor(L,a==='mais'?.5:-.5)};
+  try{
+    if(!PDF_ABERTO||PDF_ABERTO.chave!==chave)PDF_ABERTO={chave,arq:await buscar()};
+    L.arq=PDF_ABERTO.arq;if(L.fim)return;
+    const m=await motorPdf();
+    L.doc=await m.getDocument({data:bytesDe(L.arq.base64),isEvalSupported:false,enableXfa:false}).promise;
+    if(L.fim){L.doc.loadingTask.destroy();return}
+    L.n=L.doc.numPages;const v=(await L.doc.getPage(1)).getViewport({scale:1});L.prop=v.width/v.height;
+    L.p=Math.min(L.n,Math.max(1,parseInt(lembrar(chavePagina(chave)))||1));
+  }catch(e){
+    if(L.fim)return;
+    if(e.mostrado){PDF_ABERTO=null;return d.close()}
+    console.warn(e);q('.l-espera').innerHTML=e.name==='PasswordException'?'Este PDF tem senha. Toque em Baixar para abri-lo fora do app.':'Não consegui abrir este PDF aqui. Toque em Baixar para lê-lo fora do app.';return;
+  }
+  q('.l-espera').remove();q('.l-livro').hidden=false;
+  const r=q('input');r.max=L.n;r.oninput=()=>numeroLeitor(L,+r.value);r.onchange=()=>irPagina(L,+r.value);
+  L.obs=new ResizeObserver(()=>{clearTimeout(L.t);L.t=setTimeout(()=>medir(L),60)});L.obs.observe(q('.l-mesa'));
+  medir(L);gestos(L);
+  q('.l-mesa').focus();
+}
+$('#leitor').addEventListener('keydown',ev=>{
+  const L=LEITOR;if(!L||!L.n||ev.target.type==='range')return;const k=ev.key;
+  if(k==='ArrowRight'||k==='PageDown'||k===' '&&ev.target.tagName!=='BUTTON')virar(L,1);else if(k==='ArrowLeft'||k==='PageUp')virar(L,-1);
+  else if(k==='Home')irPagina(L,1);else if(k==='End')irPagina(L,L.n);else if(k==='+'||k==='=')zoomLeitor(L,.5);else if(k==='-')zoomLeitor(L,-.5);else return;
+  ev.preventDefault();
+});
+/* tamanho: uma página no celular, duas lado a lado quando a tela é larga */
+function medir(L){
+  if(L.fim)return;
+  const mesa=L.d.querySelector('.l-mesa'), W=mesa.clientWidth-20, H=mesa.clientHeight-20;if(W<50||H<50)return;
+  L.duas=L.n>1&&W>H*L.prop*1.55&&W>=700;
+  const h=Math.min(H,W/(L.prop*(L.duas?2:1)))*L.z, w=h*L.prop;
+  if(L.w===Math.round(w)&&L.eram===L.duas)return;
+  L.w=Math.round(w);L.h=Math.round(h);L.eram=L.duas;L.cache.clear();L.vez++;
+  const l=L.d.querySelector('.l-livro');l.classList.toggle('duas',L.duas);l.style.width=L.w*(L.duas?2:1)+'px';l.style.height=L.h+'px';mesa.classList.toggle('com-zoom',L.z>1);
+  assentar(L);
+}
+function zoomLeitor(L,x){
+  if(!L.n)return;const z=Math.min(3,Math.max(1,L.z+x));if(z===L.z)return;
+  const m=L.d.querySelector('.l-mesa'), cx=(m.scrollLeft+m.clientWidth/2)/m.scrollWidth, cy=(m.scrollTop+m.clientHeight/2)/m.scrollHeight;
+  L.z=z;medir(L);m.scrollLeft=cx*m.scrollWidth-m.clientWidth/2;m.scrollTop=cy*m.scrollHeight-m.clientHeight/2;
+}
+/* cada página é desenhada uma vez e fica guardada enquanto está por perto */
+function folha(L,n){
+  if(n<1||n>L.n)return null;
+  let c=L.cache.get(n);if(c)return c;
+  c=document.createElement('canvas');L.cache.set(n,c);const vez=L.vez;
+  c.pronta=(async()=>{
+    const pg=await L.doc.getPage(n);if(L.fim||vez!==L.vez)return;
+    const v=pg.getViewport({scale:1}), esc1=Math.min(L.w/v.width,L.h/v.height)*Math.min(2,devicePixelRatio||1), s=Math.min(esc1,Math.sqrt(6e6/(v.width*v.height))), t=pg.getViewport({scale:s});
+    const x=document.createElement('canvas');x.width=Math.round(t.width);x.height=Math.round(t.height);      // desenha à parte, para a página não piscar
+    await pg.render({canvasContext:x.getContext('2d',{alpha:false}),viewport:t,background:'#fff'}).promise;
+    if(L.fim||vez!==L.vez)return;c.width=x.width;c.height=x.height;c.getContext('2d').drawImage(x,0,0);c.classList.add('ok');x.width=0;
+  })().catch(e=>{if(!L.fim){console.warn(e);L.cache.delete(n)}});
+  return c;
+}
+const por=(el,c)=>{el.replaceChildren(...(c?[c]:[]));el.classList.toggle('vazia',!c)};
+const esquerda=L=>L.p-L.p%2;      // a capa fica sozinha à direita, como num livro
+function numeroLeitor(L,n){
+  const e=n-n%2, a=L.duas&&e?e:n, b=L.duas&&e&&e<L.n?e+1:0;
+  L.d.querySelector('.l-num').textContent=b?`${a} e ${b} de ${L.n}`:`${a} de ${L.n}`;
+}
+function assentar(L){
+  const q=s=>L.d.querySelector(s), e=esquerda(L);
+  if(L.duas){por(q('.l-e'),folha(L,e));por(q('.l-d'),folha(L,e+1))}else{por(q('.l-e'),null);por(q('.l-d'),folha(L,L.p))}
+  q('.l-vira').hidden=true;por(q('.l-frente'),null);por(q('.l-verso'),null);L.virando=false;
+  q('input').value=L.p;numeroLeitor(L,L.p);
+  q('[data-l=volta]').disabled=L.duas?!e:L.p<=1;q('[data-l=passa]').disabled=L.duas?e+2>L.n:L.p>=L.n;
+  guardar(chavePagina(L.chave),L.p>1?L.p:null);
+  const perto=L.duas?[e+2,e+3,e-1,e-2]:[L.p+1,L.p-1];      // deixa as vizinhas prontas para virar sem espera
+  const usa=new Set([...perto,e,e+1,L.p]);for(const k of L.cache.keys())if(!usa.has(k))L.cache.delete(k);
+  Promise.resolve((L.cache.get(L.duas&&e?e:L.p)||{}).pronta).then(()=>{if(!L.fim)perto.forEach(n=>folha(L,n))});
+}
+function irPagina(L,n){if(L.virando)return;L.p=Math.min(L.n,Math.max(1,n));assentar(L)}
+/* arma a folha que vai virar; devolve falso se não há para onde ir */
+function armar(L,s){
+  const q=x=>L.d.querySelector(x), e=esquerda(L);
+  if(L.virando||!L.n||(L.duas?(s>0?e+2>L.n:!e):(s>0?L.p>=L.n:L.p<=1)))return false;
+  L.virando=true;L.s=s;
+  if(L.duas){
+    if(s>0){por(q('.l-d'),folha(L,e+3));por(q('.l-frente'),folha(L,e+1));por(q('.l-verso'),folha(L,e+2));L.destino=e+2}
+    else{por(q('.l-e'),folha(L,e-2));por(q('.l-frente'),folha(L,e-1));por(q('.l-verso'),folha(L,e));L.destino=Math.max(1,e-2)}
+  }else if(s>0){por(q('.l-d'),folha(L,L.p+1));por(q('.l-frente'),folha(L,L.p));por(q('.l-verso'),null);L.destino=L.p+1}
+  else{por(q('.l-frente'),folha(L,L.p-1));por(q('.l-verso'),null);L.destino=L.p-1}
+  q('.l-verso').classList.remove('vazia');q('.l-frente').classList.remove('vazia');
+  const v=q('.l-vira');v.style.transition='none';v.hidden=false;girar(L,s>0?0:1);v.offsetWidth;return true;
+}
+function girar(L,x){      // x: 0 deitada à direita, 1 virada para a esquerda
+  const v=L.d.querySelector('.l-vira');L.x=x;v.style.transform=`rotateY(${-180*x}deg)`;v.style.setProperty('--sombra',Math.sin(Math.PI*x).toFixed(3));
+}
+function soltar(L,completa){
+  const v=L.d.querySelector('.l-vira'), alvo=(L.s>0)===completa?1:0, falta=Math.abs(alvo-L.x), ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.round(120+480*falta);
+  v.style.transition=`transform ${ms}ms cubic-bezier(.35,.1,.3,1)`;girar(L,alvo);
+  setTimeout(()=>{if(L.fim)return;if(completa)L.p=L.destino;assentar(L)},ms+20);
+}
+function virar(L,s){if(armar(L,s))soltar(L,true)}
+/* o dedo (ou o mouse) puxa a página; um toque na beirada também vira */
+function gestos(L){
+  const m=L.d.querySelector('.l-mesa');let g=null;
+  m.onpointerdown=ev=>{if(L.z>1||!ev.isPrimary||ev.button)return g=null;g={id:ev.pointerId,x:ev.clientX,y:ev.clientY,t:Date.now()}};
+  m.onpointermove=ev=>{
+    if(!g||ev.pointerId!==g.id)return;const dx=ev.clientX-g.x;
+    if(!g.s){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(ev.clientY-g.y))return;if(!armar(L,dx<0?1:-1)){g=null;return}g.s=L.s;try{m.setPointerCapture(ev.pointerId)}catch(e){}}
+    const a=Math.min(1,Math.max(0,-g.s*dx/(L.w*(L.duas?1.6:1))));g.a=a;girar(L,g.s>0?a:1-a);
+  };
+  const fim=ev=>{
+    if(!g||ev.pointerId!==g.id)return;const h=g;g=null;
+    if(h.s)return soltar(L,ev.type==='pointerup'&&(h.a>.35||(h.a>.06&&Date.now()-h.t<350)));
+    if(ev.type!=='pointerup'||Date.now()-h.t>500||Math.hypot(ev.clientX-h.x,ev.clientY-h.y)>8)return;
+    const r=m.getBoundingClientRect(), f=(ev.clientX-r.left)/r.width;if(f>.6)virar(L,1);else if(f<.4)virar(L,-1);
+  };
+  m.onpointerup=m.onpointercancel=fim;
+}
+
 function baixar(nome,bytes,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:mime}));a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-async function baixarArquivo(tipo,id,mostrar){
+async function baixarArquivo(tipo,id,mostrar,direto){
   const a=await chamar('arquivo',{tipo,id}).catch(()=>null);if(!a)return;
+  if(!direto&&a.mime==='application/pdf')return lerPdf(tipo+'_'+id,a.nome,async()=>a);
   if(mostrar&&/^image\//.test(a.mime))return janela('Imagem',`<img class="folha" src="data:${a.mime};base64,${a.base64}" alt="${esc(a.nome)}"><div class="acoes"><button type="button" data-a="baixarDireto" data-id="${id}" data-v="${tipo}">Baixar</button></div>`);
   baixar(a.nome,bytesDe(a.base64),a.mime);
 }
-A.baixarDireto=b=>baixarArquivo(b.dataset.v,b.dataset.id);
+A.baixarDireto=b=>baixarArquivo(b.dataset.v,b.dataset.id,false,true);
 A.anexo=b=>baixarArquivo('anexo',b.dataset.id);
 const listaAnexos=(l,remover)=>(l||[]).map(a=>`<div class="linha-acao"><button type="button" class="texto" data-a="anexo" data-id="${a.id}">${ico('anexo')}<span>${esc(a.nome)}</span></button>${remover&&remover(a)?`<button type="button" data-a="removerAnexo" data-id="${a.id}">Retirar</button>`:''}</div>`).join('');
 async function lerAnexos(input,maxMB=6){
