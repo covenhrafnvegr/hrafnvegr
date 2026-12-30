@@ -850,7 +850,7 @@ function cartaoSol(s){
   const meu=s.membroId===eu().id, aberta=s.status==='aberta', tratar=VISTA.soli!=='minhas'&&s.trato;
   return `<article class="caixa"><h3>${TIPOS_SOL[s.tipo]}</h3><p class="fraco">${tratar?`<b>${esc(s.nome)}</b> | `:''}${s.refNome?esc(s.refNome)+' | ':''}${quando(s.quando)} | <span class="${SIT_SOL[s.status][0]}">${SIT_SOL[s.status][1]}</span></p>${mudancasSol(s)}${s.texto?`<p class="pre">${esc(s.texto)}</p>`:''}
   ${s.resposta?`<div class="quadro"><p class="fraco">Resposta de ${esc(s.respondidoPor)}, ${br(s.respondidoEm)}</p><p class="pre">${esc(s.resposta)}</p></div>`:''}
-  <div class="acoes">${s.temArquivo?`<button data-a="verSol" data-id="${s.id}">Ver anexo</button>`:''}${aberta&&tratar?`<button class="forte" data-a="atenderSol" data-id="${s.id}">${s.tipo==='falta'?'Justificar a falta':s.tipo==='pagamento'?'Confirmar pagamento':s.tipo==='retorno'?'Confirmar a volta':s.tipo==='datas'||s.tipo==='afastamento'?'Autorizar':'Responder'}</button><button data-a="recusarSol" data-id="${s.id}">${s.tipo==='datas'||s.tipo==='afastamento'?'Não autorizar':'Não atender'}</button>`:''}${aberta&&meu&&!tratar?`<button data-a="cancelarSol" data-id="${s.id}">Cancelar pedido</button>`:''}</div></article>`;
+  <div class="acoes">${s.temArquivo?`<button data-a="verSol" data-id="${s.id}">${s.tipo==='pagamento'?'Ver comprovante':'Ver anexo'}</button>`:''}${aberta&&tratar?`<button class="forte" data-a="atenderSol" data-id="${s.id}">${s.tipo==='falta'?'Justificar a falta':s.tipo==='pagamento'?'Confirmar pagamento':s.tipo==='retorno'?'Confirmar a volta':s.tipo==='datas'||s.tipo==='afastamento'?'Autorizar':'Responder'}</button><button data-a="recusarSol" data-id="${s.id}">${s.tipo==='datas'||s.tipo==='afastamento'?'Não autorizar':'Não atender'}</button>`:''}${aberta&&meu&&!tratar?`<button data-a="cancelarSol" data-id="${s.id}">Cancelar pedido</button>`:''}</div></article>`;
 }
 
 /* ---- o que espera uma ação da administração ---- */
@@ -985,7 +985,7 @@ conta(){
 },
 avisos(){
   return `<h1>Avisos</h1><p class="ajuda">Tudo o que o app avisou a você nos últimos meses, mesmo que o celular não tenha tocado.</p><div class="acoes"><button data-a="comoAvisar">Como quero receber</button></div>`+
-  paginar('avisos',P.avisos,a=>{const c=`<div class="corpo ${a.novo||recemLidos.has(a.id)?'aviso-novo':''}"><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p><p class="fraco">${quando(a.quando)}</p></div>`;return a.tela&&a.tela!=='inicio'&&TELAS[a.tela]?`<button class="item" data-a="ir" data-v="${a.tela}">${c}</button>`:`<div class="item">${c}</div>`},{vazio:'<p class="caixa">Nenhum aviso ainda.</p>'});
+  paginar('avisos',P.avisos,a=>{const c=`<div class="corpo ${a.novo||recemLidos.has(a.id)?'aviso-novo':''}"><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p><p class="fraco">${quando(a.quando)}</p></div>`;if(a.ref)return `<div class="item"><div>${c}<div class="acoes"><button class="forte" data-a="verSol" data-id="${esc(a.ref)}">Ver comprovante</button>${TELAS[a.tela]?`<button data-a="ir" data-v="${a.tela}">${a.tela==='solicitacoes'?'Conferir pagamento':'Abrir Mensalidade'}</button>`:''}</div></div></div>`;return a.tela&&a.tela!=='inicio'&&TELAS[a.tela]?`<button class="item" data-a="ir" data-v="${a.tela}">${c}</button>`:`<div class="item">${c}</div>`},{vazio:'<p class="caixa">Nenhum aviso ainda.</p>'});
 },
 painel(){
   if(!temPainel())return TELAS.inicio();
@@ -1161,8 +1161,8 @@ async function largarAvisos(){
   try{await guardaAviso('aparelho',null);const r=await navigator.serviceWorker.getRegistration(),s=r&&await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}
   return c;
 }
-const telaPedida=t=>{if(P&&!P.trocar&&TELAS[t])abrirTela(t).catch(()=>{})};
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.tela)(async()=>{if(token)P=await chamar('dados').catch(()=>P);telaPedida(ev.data.tela)})()});
+const telaPedida=async(t,ver)=>{if(!P||P.trocar||!TELAS[t])return;await abrirTela(t).catch(()=>{});if(ver)baixarArquivo('solicitacao',ver,true)};
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.tela)(async()=>{if(token)P=await chamar('dados').catch(()=>P);telaPedida(ev.data.tela,ev.data.ver)})()});
 
 /* ---- botões ---- */
 const fechar=()=>$('#janela').close();
@@ -1461,7 +1461,7 @@ async function iniciar(){
   if(!window.SERVIDOR_LOCAL&&!(window.CONFIG&&CONFIG.API_URL)){$('#app').innerHTML='<p class="entrada">Falta colocar o endereço do servidor no arquivo config.js. Veja o passo a passo.</p>';return}
   if(token){try{P=await chamar('dados');setTimeout(iniciarPush,0)}catch(e){OFF=!!token}}      // se a sessão tivesse acabado, o token já teria sido apagado
   desenhar();
-  const t=/^#tela=(\w+)$/.exec(location.hash);if(t){history.replaceState(null,'',location.pathname);telaPedida(t[1])}
+  const t=/^#tela=(\w+)(?:&ver=(\w+))?$/.exec(location.hash);if(t){history.replaceState(null,'',location.pathname);telaPedida(t[1],t[2])}
 }
 addEventListener('online',()=>{if(OFF)A.reconectar()});
 /* Guarda a página no aparelho, para o app abrir mesmo sem internet. O mesmo arquivo mostra os avisos. */

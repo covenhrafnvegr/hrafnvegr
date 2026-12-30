@@ -21,7 +21,8 @@ self.addEventListener("fetch", e => {
 /* ---- avisos: chega só um toque, e o texto é buscado no servidor do coven ---- */
 const ler = async k => { const r = await (await caches.open(AVISOS)).match(self.registration.scope + k); return r ? r.json() : null; };
 const gravar = async (k, v) => (await caches.open(AVISOS)).put(self.registration.scope + k, new Response(JSON.stringify(v)));
-const mostrar = a => self.registration.showNotification(a.titulo, { body: a.texto, tag: a.id, icon: "icone-192.png", badge: "icone-192.png", lang: "pt-BR", data: { tela: a.tela } });
+const mostrar = a => self.registration.showNotification(a.titulo, { body: a.texto, tag: a.id, icon: "icone-192.png", badge: "icone-192.png", lang: "pt-BR", data: { tela: a.tela, ver: a.ref },
+  actions: a.ref ? [{ action: "comprovante", title: "Ver comprovante" }] : [] });
 async function buscar() {
   const eu = await ler("aparelho"); if (!eu) return [];
   const r = await (await fetch(eu.api, { method: "POST", body: JSON.stringify({ acao: "avisosDoAparelho", d: { chave: eu.chave } }) })).json();
@@ -40,10 +41,10 @@ let fila = Promise.resolve();
 self.addEventListener("push", e => e.waitUntil(fila = fila.then(chegou, chegou)));
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  const tela = (e.notification.data || {}).tela || "avisos";
+  const d = e.notification.data || {}, tela = d.tela || "avisos", ver = e.action === "comprovante" && d.ver || "";
   e.waitUntil((async () => {
     const l = await self.clients.matchAll({ type: "window", includeUncontrolled: true }), c = l.find(x => x.url.startsWith(self.registration.scope));
-    if (c) { c.postMessage({ tela }); return c.focus(); }
-    return self.clients.openWindow(self.registration.scope + "#tela=" + encodeURIComponent(tela));
+    if (c) { c.postMessage({ tela, ver }); return c.focus(); }
+    return self.clients.openWindow(self.registration.scope + "#tela=" + encodeURIComponent(tela) + (ver ? "&ver=" + encodeURIComponent(ver) : ""));
   })());
 });
