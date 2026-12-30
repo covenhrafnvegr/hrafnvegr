@@ -446,6 +446,8 @@ main{background:color-mix(in srgb,var(--fundo) 38%,transparent)}
 @media (min-width:1100px){main.m-inicio,header:has(~main.m-inicio){max-width:min(1560px,calc(100% - 48px))}}
 @media (pointer:coarse){button.fino{min-height:38px;padding:6px 12px}button.texto{min-height:36px}}
 @media print{#ceu,.lateral{display:none!important}#app:has(>.lateral){padding-left:0}main,main.m-inicio{display:block;border:0;background:none;max-width:none}}
+.insta{max-width:560px;margin:12px 0;border-radius:12px;overflow:hidden;border:1px solid var(--linha);background:#fff}.insta iframe{display:block;width:100%;height:560px;border:0}
+a.botao{display:inline-block;border:1px solid var(--ambar);border-radius:6px;padding:8px 14px;text-decoration:none;background:var(--cartao)}
 /* ======== leitor de PDF ======== */
 .livro-c{display:flex;flex-direction:column;min-width:0}
 .estante button.ler,button.ler{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:38px;margin:6px 0 0;padding:4px;border:1px solid var(--ambar);border-radius:6px;background:var(--cartao);color:var(--ambar);font-size:.82rem;line-height:1.1}.estante button.ler{margin-top:auto;align-self:stretch}.estante .livro-c>button:first-child{margin-bottom:6px;width:100%}
@@ -1482,7 +1484,7 @@ function dadosDe(chave,acao,d){
 const carregando=chave=>FALHOU[chave]?`<p class="caixa">${esc(FALHOU[chave])}</p><div class="acoes"><button data-a="tentar" data-v="${esc(chave)}">Tentar de novo</button></div>`:'<p class="caixa" role="status">Carregando…</p>';
 async function gravarModulo(chave,acao,d,msg){const r=await chamar(acao,d);const extra=r.extra;delete r.extra;DADOS[chave]=r;esquecerRegistro();P_VELHO=true;desenhar();if(msg)avisar(msg);return extra}
 async function abrirTela(v,pf){
-  if(v!==tela){delete DADOS[v];delete FALHOU[v];esquecerRegistro();PAG={};FILTROS=JSON.parse(FILTROS_VAZIOS);if(v==='gestao')gestaoSel=''}
+  if(v!==tela){if(v!=='memoria')delete DADOS[v];delete FALHOU[v];esquecerRegistro();PAG={};FILTROS=JSON.parse(FILTROS_VAZIOS);if(v==='gestao')gestaoSel=''}
   if(pf){const [k,x]=pf.split(':'),[g,c]=k.split('.');FILTROS[g][c]=x}
   tela=v;
   if(P_VELHO&&v!=='saca'&&v!=='escriba'){P_VELHO=false;P=await chamar('dados').catch(()=>P)}
@@ -1992,10 +1994,20 @@ Object.assign(A,{
 const ROTULOS={natureza:'Natureza da reunião',participantes:'Participantes',pauta:'Pauta',deliberacoes:'Deliberações',decisoes:'Decisões',parecer:'Parecer sobre a prestação de contas',texto:''};
 const corpoDocumento=d=>(d.descricao?`<p>${esc(d.descricao)}</p>`:'')+Object.keys(ROTULOS).filter(k=>d.conteudo[k]).map(k=>`${ROTULOS[k]?`<h3 style="margin-top:12px">${ROTULOS[k]}</h3>`:''}<p class="pre">${esc(d.conteudo[k])}</p>`).join('');
 /* a história do coven: só texto, escrito pelo Alto Sacerdote */
+/* Instagram do coven: o próprio Instagram monta o quadro com as publicações mais recentes */
+const INSTAGRAM='coven_hrafnvegr';
+const quadroInstagram=()=>`<h2>Nosso Instagram</h2><div class="insta"><iframe src="https://www.instagram.com/${INSTAGRAM}/embed/" title="Publicações do coven no Instagram" loading="lazy" scrolling="no" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div class="acoes"><a class="botao" href="https://www.instagram.com/${INSTAGRAM}/" target="_blank" rel="noopener noreferrer">Abrir @${INSTAGRAM} no Instagram</a></div><p class="fraco">Mostra as publicações mais recentes. Se não aparecerem, toque no botão acima.</p>`;
+addEventListener('message',ev=>{      // o quadro informa a altura que ocupa
+  if(ev.origin!=='https://www.instagram.com')return;
+  const q=$('.insta iframe');if(!q||ev.source!==q.contentWindow)return;
+  try{const d=typeof ev.data==='string'?JSON.parse(ev.data):ev.data, h=d.type==='MEASURE'&&+d.details.height;if(h>200)q.style.height=Math.min(1100,Math.ceil(h))+'px'}catch(e){}
+});
 TELAS.memoria=()=>{
   const m=dadosDe('memoria','memoria'), topo='<h1>Memória do Hrafnvegr</h1>';
-  if(!m)return topo+carregando('memoria');
-  return topo+(m.texto?`<div class="historia">${esc(m.texto)}</div>`:'<p class="caixa">A história do coven ainda não foi escrita.</p>')+(supremo()?`<div class="acoes"><button class="${m.texto?'':'forte'}" data-a="escreverHistoria">${m.texto?'Mudar o texto':'Escrever a história'}</button></div>`:'');
+  if(!m)return topo+carregando('memoria');      // o quadro entra junto com o texto, para não carregar duas vezes
+  const pag=topo+(m.texto?`<div class="historia">${esc(m.texto)}</div>`:'<p class="caixa">A história do coven ainda não foi escrita.</p>')+(supremo()?`<div class="acoes"><button class="${m.texto?'':'forte'}" data-a="escreverHistoria">${m.texto?'Mudar o texto':'Escrever a história'}</button></div>`:'');
+  return pag+quadroInstagram();
 };
 A.escreverHistoria=()=>{
   janela('A história do coven',campo('texto','Texto',DADOS.memoria.texto,'area','class="alto" maxlength="40000"')+'<p class="fraco">Todos os membros leem. Deixe uma linha em branco para separar os parágrafos.</p>',
@@ -2717,6 +2729,32 @@ const CEU=(()=>{
   return {ligado,trocar(){aceso=!aceso;guardar('hv_ceu',aceso?null:'nao');ligar()},_ver:()=>({luz,corvos:corvos.length,marcas:marcas.length})};
 })();
 A.ceu=()=>{CEU.trocar();desenhar()};
+
+/* ======== versão nova no site: o app se atualiza sozinho, sem sair da conta ========
+   Compara a data da página aberta com a do site. Só recarrega quando ninguém está no meio de alguma coisa. */
+(function(){
+  if(window.SERVIDOR_LOCAL||location.protocol!=='https:')return;
+  const minha=Date.parse(document.lastModified);let nova=0, visto=0, mexeu=Date.now();
+  const marca=()=>{mexeu=Date.now()};['pointerdown','keydown','input','wheel','touchmove'].forEach(e=>addEventListener(e,marca,{passive:true,capture:true}));
+  async function conferir(){
+    if(Date.now()-visto<45e3||document.hidden||navigator.onLine===false)return;visto=Date.now();
+    try{const r=await fetch('./?t='+visto,{method:'HEAD',cache:'no-store'}),d=r.ok&&Date.parse(r.headers.get('last-modified'));if(d&&d>minha+2000)nova=d}catch(e){}
+    aplicar();
+  }
+  const preenchendo=()=>[...document.querySelectorAll('#app input,#app textarea')].some(x=>!['checkbox','radio','hidden','range','file'].includes(x.type)?x.value!==x.defaultValue:x.type==='file'&&x.value);
+  function aplicar(voltou){
+    if(!nova||document.hidden||$('dialog[open]')||document.body.classList.contains('ocupado')||preenchendo()||(!voltou&&Date.now()-mexeu<8000))return;
+    let t={};try{t=JSON.parse(sessionStorage.hv_versao)||{}}catch(e){}
+    const n=t.v===nova?(t.n||1):0;if(n&&(Date.now()-t.em<6e5||n>2))return;      // já tentou e o site ainda entregou a antiga: espera
+    try{sessionStorage.hv_versao=JSON.stringify({v:nova,em:Date.now(),n:n+1})}catch(e){return}
+    if(P&&TELAS[tela])history.replaceState(null,'','#tela='+tela);
+    location.reload();
+  }
+  setInterval(conferir,120e3);setInterval(aplicar,5000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){visto=0;conferir().then(()=>aplicar(true))}});
+  addEventListener('online',conferir);setTimeout(conferir,20e3);
+  try{const t=JSON.parse(sessionStorage.hv_versao);if(t&&!t.dito&&minha>=t.v-2000){t.dito=1;sessionStorage.hv_versao=JSON.stringify(t);avisar('App atualizado para a versão nova.')}}catch(e){}
+})();
 
 iniciar();
 </script>
