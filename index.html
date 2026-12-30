@@ -340,6 +340,24 @@ label.marcar{display:flex;gap:10px;align-items:center;color:var(--osso);padding:
 .grade button{position:relative}.grade .conta-n{position:absolute;top:8px;right:8px;margin:0}
 dialog .linha-acao{border-bottom:1px solid var(--linha)}
 @media (max-width:599px){main.m-patrimonio .abas button{flex:auto;min-width:0;padding:8px 4px;font-size:.9rem}}
+/* ======== erros: sempre em vermelho, no campo e perto do botão ======== */
+:root{--erro:#ff6f61}:root[data-tema=dia]{--erro:#b3261e}
+.erro-campo{color:var(--erro);font-weight:700;font-size:.93rem;margin:5px 0 2px;text-align:left}.erro-campo::before,.erro-caixa b::before{content:'⚠ '}
+.erro-caixa{border:2px solid var(--erro);border-radius:8px;padding:10px 12px;margin-top:16px;color:var(--erro);text-align:left;line-height:1.35;background:color-mix(in srgb,var(--erro) 9%,var(--cartao))}.erro-caixa b{display:block}
+label.com-erro,.com-erro legend{color:var(--erro);font-weight:700}
+input.com-erro,select.com-erro,textarea.com-erro{border-color:var(--erro);box-shadow:0 0 0 2px color-mix(in srgb,var(--erro) 45%,transparent)}
+fieldset.com-erro{outline:2px solid var(--erro);outline-offset:3px;border-radius:6px}
+#aviso{top:auto;right:auto;margin:0;border:0}#aviso.erro{background:#b3261e;color:#fff;font-weight:700}
+.semana{color:var(--ambar);margin-top:4px}
+/* ======== cargos em lista ======== */
+.cargos{margin-top:14px;border:1px solid var(--linha);border-radius:10px;background:var(--cartao);overflow:hidden}
+.cargo{padding:12px 14px;border-left:3px solid var(--ambar)}.cargo+.cargo{border-top:1px solid var(--linha)}
+.cargo h3{margin:0}.cargo .linha-acao{padding:4px 0}
+@media (min-width:700px){.cargo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:4px 22px;align-items:center}.cargo>.texto{justify-self:end}}
+/* ======== livro lido ======== */
+.lido{color:var(--musgo);font-weight:700}.estante .lido{display:block;font-size:.8rem}.arquivos .lido{font-size:.85rem}
+.agenda{display:none}
+
 /* ======== ver a senha e regras da senha nova ======== */
 .senha{position:relative;display:block}.senha input{padding-right:54px}
 .senha input::-ms-reveal{display:none}
@@ -411,6 +429,21 @@ main{background:color-mix(in srgb,var(--fundo) 38%,transparent)}
   dialog:not(.gaveta){width:min(600px,94vw);padding:26px}
 }
 @media (min-width:1700px){body{font-size:18.5px}main,header{max-width:min(1240px,calc(100% - 48px))}main.m-saca,main.m-escriba,main.m-calendario:has(.moldura){max-width:min(1360px,calc(100% - 48px))}}
+@media (min-width:900px){
+  main.m-inicio{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px 20px;align-items:stretch}
+  main.m-inicio .col-a,main.m-inicio .col-b{display:contents}
+  main.m-inicio .col-a>*,main.m-inicio .col-b>*{grid-column:1/-1;margin-top:0;margin-bottom:0}
+  main.m-inicio .proximo,main.m-inicio .quadro{grid-column:1}
+  main.m-inicio .ola{order:0}main.m-inicio .proximo,main.m-inicio .alerta{order:2}main.m-inicio .duplo{order:3}main.m-inicio .quadro{order:4}main.m-inicio .agenda{order:5}main.m-inicio .portais{order:6}main.m-inicio .grade{order:7}main.m-inicio .tarefas{order:8}
+  main.m-inicio:has(.proximo) .duplo{grid-column:2}
+  main.m-inicio .duplo button{height:auto;min-height:104px}
+  main.m-inicio .agenda{display:block;grid-column:2;background:var(--cartao);border:1px solid var(--linha);border-radius:10px;padding:12px 16px}
+  main.m-inicio:not(:has(.agenda)) .quadro{grid-column:1/-1}
+  .agenda h2{margin:0 0 4px;font-size:1.25rem}.agenda button{display:flex;justify-content:space-between;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--linha);border-radius:0;padding:8px 0;text-align:left}.agenda button span:last-child{color:var(--prata);text-align:right;flex:none}
+  main.m-inicio .portais{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  main.m-inicio .grade{flex-wrap:nowrap}main.m-inicio .grade button{flex:1 1 0;min-width:0}
+}
+@media (min-width:1100px){main.m-inicio,header:has(~main.m-inicio){max-width:min(1560px,calc(100% - 48px))}}
 @media (pointer:coarse){button.fino{min-height:38px;padding:6px 12px}button.texto{min-height:36px}}
 @media print{#ceu,.lateral{display:none!important}#app:has(>.lateral){padding-left:0}main,main.m-inicio{display:block;border:0;background:none;max-width:none}}
 </style>
@@ -418,7 +451,7 @@ main{background:color-mix(in srgb,var(--fundo) 38%,transparent)}
 <body>
 <canvas id="ceu" aria-hidden="true"></canvas>
 <div id="app"></div>
-<div id="aviso" role="status"></div>
+<div id="aviso" role="status" popover="manual"></div>
 <dialog id="janela"></dialog>
 <dialog id="gaveta" class="gaveta" aria-label="Menu"></dialog>
 <script src="config.js?v=2"></script>
@@ -463,10 +496,57 @@ async function chamar(acao,d){
     return r.dados;
   }catch(e){
     if(e instanceof TypeError||e instanceof SyntaxError)e=Object.assign(new Error('Sem conexão com o servidor. Confira a internet.'),{rede:true});      // sem internet ou resposta que não veio do app
-    avisar(e.message); throw e;
+    e.mostrado=true;mostrarErro(e.message); throw e;
   }finally{document.body.classList.remove('ocupado')}
 }
-let tAviso;function avisar(t){$('#aviso').textContent=t;clearTimeout(tAviso);tAviso=setTimeout(()=>$('#aviso').textContent='',4500)}
+let tAviso;
+function avisar(t,erro){      // fica por cima de tudo, até das janelas
+  const a=$('#aviso'), some=()=>{a.textContent='';try{a.hidePopover()}catch(e){}};
+  some();a.textContent=t;a.classList.toggle('erro',!!erro);try{a.showPopover()}catch(e){}
+  clearTimeout(tAviso);tAviso=setTimeout(some,erro?8000:4500);
+}
+/* ---- o que impediu de concluir aparece em vermelho: no campo certo e numa caixa junto do botão ---- */
+const rotuloDe=el=>{const l=el.type==='radio'?el.closest('fieldset')?.querySelector('legend'):el.labels&&el.labels[0];return l?l.textContent.replace(/\s*\([^)]*\)/g,'').replace(/[?:]$/,'').trim():el.getAttribute('aria-label')||'um campo'};
+function motivoDo(el){
+  const v=el.validity, data=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)?br(x):x;
+  return v.customError?el.validationMessage:v.valueMissing?(el.type==='file'?'Escolha um arquivo.':el.type==='checkbox'?'Marque esta opção para continuar.':el.tagName==='SELECT'||el.type==='radio'?'Escolha uma opção.':el.type==='date'?'Escolha a data.':'Preencha este campo.')
+    :v.badInput?'O valor está incompleto ou inválido.':v.typeMismatch&&el.type==='email'?'E-mail incompleto. Exemplo: nome@site.com':v.tooShort?`Escreva pelo menos ${el.minLength} caracteres.`:v.tooLong?`Use no máximo ${el.maxLength} caracteres.`
+    :v.rangeUnderflow?`O mínimo é ${data(el.min)}.`:v.rangeOverflow?`O máximo é ${data(el.max)}.`:v.patternMismatch?(el.title||'O formato não está certo. Confira o que foi digitado.'):v.stepMismatch?'Use um número inteiro.':'Confira este campo.';
+}
+function marcarErro(el,msg){
+  desmarcarErro(el);el.classList.add('com-erro');el.setAttribute('aria-invalid','true');if(el.labels)[...el.labels].forEach(l=>l.classList.add('com-erro'));
+  const d=el.closest('details');if(d)d.open=true;
+  if(msg){const p=document.createElement('p');p.className='erro-campo';p.textContent=msg;(el.closest('.senha')||el).after(p)}
+}
+function desmarcarErro(el){
+  el.classList.remove('com-erro');el.removeAttribute('aria-invalid');if(el.labels)[...el.labels].forEach(l=>l.classList.remove('com-erro'));
+  const p=(el.closest('.senha')||el).nextElementSibling;if(p&&p.classList.contains('erro-campo'))p.remove();
+}
+function caixaErro(form,titulo,texto=''){
+  form.querySelectorAll('.erro-caixa').forEach(x=>x.remove());if(!titulo)return;
+  const c=document.createElement('div');c.className='erro-caixa';c.setAttribute('role','alert');c.innerHTML=`<b>${esc(titulo)}</b>${esc(texto)}`;
+  const b=[...form.querySelectorAll('button.forte')].filter(x=>x.type==='submit').pop(), alvo=b&&(b.closest('.acoes')||b);alvo?alvo.before(c):form.append(c);return c;
+}
+let invalidos=null;
+document.addEventListener('invalid',ev=>{      // troca o balão do navegador por avisos em português, em todos os formulários
+  ev.preventDefault();const el=ev.target;if(!el.form)return;
+  if(!invalidos){invalidos=[];setTimeout(()=>{const l=invalidos, f=l[0].form;invalidos=null;
+    const nomes=[...new Set(l.map(rotuloDe))];caixaErro(f,'Não foi possível concluir.',(nomes.length>1?'Corrija os campos em vermelho: ':'Corrija o campo em vermelho: ')+nomes.join(', ')+'.');
+    l[0].focus({preventScroll:true});l[0].scrollIntoView({block:'center'})})}
+  invalidos.push(el);marcarErro(el,motivoDo(el));
+},true);
+document.addEventListener('input',ev=>{const el=ev.target;if(!el.form||!el.classList.contains('com-erro'))return;desmarcarErro(el);if(!el.form.querySelector('.com-erro'))caixaErro(el.form)});
+document.addEventListener('change',ev=>{const el=ev.target;if(el.form&&el.classList.contains('com-erro')){desmarcarErro(el);if(!el.form.querySelector('.com-erro'))caixaErro(el.form)}});
+/* recusa que veio do servidor: mostra na janela aberta e destaca o campo citado na mensagem */
+function mostrarErro(msg){
+  const j=$('#janela'), f=j.open?j.querySelector('form'):$('#app form.entrada')||$('#rel');if(!f)return avisar(msg,true);
+  f.querySelectorAll('input.com-erro,select.com-erro,textarea.com-erro').forEach(desmarcarErro);
+  const c=caixaErro(f,'Não foi possível concluir.',msg), m=' '+norm(msg).replace(/[^a-z0-9]+/g,' ')+' ';let el=null,n=0;
+  for(const x of f.elements){if(!x.name||x.type==='hidden'||x.type==='radio'||!x.labels||!x.labels[0])continue;
+    const t=norm(rotuloDe(x)).replace(/[^a-z0-9]+/g,' ').trim(), k=t.length>2&&m.includes(' '+t+' ')?t.length+50:t.split(' ')[0].length>3&&m.includes(' '+t.split(' ')[0]+' ')?t.split(' ')[0].length:0;
+    if(k>n){n=k;el=x}}
+  if(el){marcarErro(el,msg);caixaErro(f,'Não foi possível concluir.','Corrija o campo em vermelho: '+rotuloDe(el)+'.');el.focus({preventScroll:true});el.scrollIntoView({block:'center'})}else if(c)c.scrollIntoView({block:'center'});
+}
 async function agir(acao,d,msg){P=await chamar(acao,d);esquecerRegistro();desenhar();if(msg)avisar(msg);return P.extra}
 async function sair(avisarServidor=true){
   if(avisarServidor) await chamar('sair').catch(()=>{});
@@ -489,12 +569,15 @@ function telaSemRede(){
   ${r?`<p class="ajuda">${esc(r.nome)}, isto é o que o app mostrava em ${esc(r.em)}. Pode ter mudado.</p>${bloco('Próximas datas',r.eventos,([d,h,t,l])=>linha(t,[br(d),h,l].filter(Boolean).join(', ')),'Nenhuma.')}${bloco('Mensalidades em aberto',r.mens,([m,v,d])=>linha(nomeMes(m)+' de '+m.slice(0,4),reaisTxt(v)+', vence em '+br(d)),'Nenhuma.')}${r.tarefas.length?bloco('Minhas tarefas',r.tarefas,([t,p])=>linha(t,p?'até '+br(p):'sem prazo'),''):''}`:''}</main>`;
 }
 
+/* aparelhos lembrados: a chave fica só neste navegador, até 5 contas */
+const meusAparelhos=()=>{try{const l=JSON.parse(lembrar('hv_aparelhos'));return Array.isArray(l)?l:[]}catch(e){return []}};
+
 /* ---- janela com formulário ---- */
 function janela(titulo,html,aoSalvar,botao='Salvar',outro=''){      // outro: um segundo botão de envio, reconhecido pelo value
   const j=$('#janela');j.oncancel=null;
   j.innerHTML=`<form><h3>${esc(titulo)}</h3>${html}<div class="acoes">${outro}${aoSalvar?`<button class="forte" value="final">${botao}</button>`:''}<button type="button" data-fechar>Fechar</button></div></form>`;
   j.querySelector('[data-fechar]').onclick=()=>j.close();
-  j.querySelector('form').onsubmit=async ev=>{ev.preventDefault();if(!aoSalvar||document.body.classList.contains('ocupado'))return;try{await aoSalvar(ev.target,ev.submitter)}catch(e){avisar(e.message)}};
+  j.querySelector('form').onsubmit=async ev=>{ev.preventDefault();if(!aoSalvar||document.body.classList.contains('ocupado'))return;caixaErro(ev.target);try{await aoSalvar(ev.target,ev.submitter)}catch(e){if(!e.mostrado)mostrarErro(e.message)}};
   if(!j.open)j.showModal();
 }
 const campo=(nome,rotulo,valor='',tipo='text',extra='')=>`<label for="c_${nome}">${rotulo}</label>`+
@@ -551,7 +634,7 @@ function atualizarListas(){
 /* ---- abas e filtros: um só lugar guarda o que está escolhido em cada tela ---- */
 const VISTA={cal:'mes',lib:'capas',votos:'abertas',conta:'perfil',membros:'todos',soli:'tratar',painel:'pendencias',saca:'painel',escriba:'painel',mens:'mes',sacaMais:'graficos',escMais:'relatorios',cand:'analise',pat:'todos'};
 const abas=(k,op)=>`<div class="abas" role="group">${op.map(([v,t])=>`<button aria-pressed="${VISTA[k]===v}" data-a="vista" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
-const FILTROS_VAZIOS=JSON.stringify({cand:{busca:''},pat:{busca:''},livros:{busca:''},membros:{busca:'',grau:'',sit:'ativos'},niver:{mes:''},freq:{roda:'',busca:''},registro:{busca:''},publicacoes:{busca:'',tipo:''},
+const FILTROS_VAZIOS=JSON.stringify({cand:{busca:''},pat:{busca:''},livros:{busca:'',lido:''},membros:{busca:'',grau:'',sit:'ativos'},niver:{mes:''},freq:{roda:'',busca:''},registro:{busca:''},publicacoes:{busca:'',tipo:''},
   caixa:{busca:'',mes:'',de:'',ate:'',tipo:''},mens:{mes:'',busca:''},fin:{membro:''},docs:{tipo:'',busca:'',situacao:'',categoria:'',numero:'',de:'',ate:''},corr:{busca:'',direcao:''},rel:{tipo:'atas',de:'',ate:''}});
 let FILTROS=JSON.parse(FILTROS_VAZIOS), tBusca;
 const filtro=(g,k,rotulo,tipo='search',extra='')=>campo(g+'_'+k,rotulo,FILTROS[g][k],tipo,`data-filtro="${g}.${k}" ${extra}`);
@@ -606,6 +689,7 @@ const jpeg=s=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s||'');
 const avatar=(m,cl='')=>`<span class="avatar ${cl}">${jpeg(m.foto)?`<img src="${m.foto}" alt="">`:esc((nomeDe(m)||'?')[0])}</span>`;
 const reais=v=>'R$&nbsp;'+esc(String(v).replace('.',','));
 const nomeMes=m=>MESES[+m.slice(5,7)-1];
+const semana=d=>d?['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][new Date(d.slice(0,10)+'T12:00:00Z').getUTCDay()]:'';
 const nomeRoda=r=>`Roda ${r}/${+r+1}`;
 const somar=n=>new Date(Date.parse(P.hoje)+n*864e5).toISOString().slice(0,10);
 const PASSOS=[['juramento','Juramento','ᚷ'],['dedicacao','Dedicação','ᚲ'],['inic1','1º grau','ᚠ'],['inic2','2º grau','ᚢ'],['inic3','3º grau','ᚱ']];
@@ -645,9 +729,11 @@ const pedidoAberto=(tipo,ref)=>P.solicitacoes.some(s=>s.membroId===eu().id&&s.ti
 
 function cartaoReuniao(e){
   const vale=e.status==='agendada'&&e.data>=P.hoje, b=(v,t,c)=>`<button class="${c}" aria-pressed="${e.resposta===v}" data-a="respReuniao" data-id="${e.id}" data-v="${v}">${t}</button>`;
-  return `<article class="item ev"><div class="dia">${arte(e)}${e.data.slice(8)}<small>${nomeMes(e.data).slice(0,3)}</small></div><div class="corpo"><h3>${esc(e.titulo)}</h3><p class="fraco">${esc(['Reunião',e.hora,'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', '))}</p>${e.pauta?`<p class="pre">${esc(e.pauta)}</p>`:''}
+  return `<article class="item ev"><div class="dia">${arte(e)}${e.data.slice(8)}<small>${nomeMes(e.data).slice(0,3)}</small></div><div class="corpo"><h3>${esc(e.titulo)}</h3><p class="fraco">${esc([semana(e.data),'Reunião',e.hora,'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', '))}</p>${e.pauta?`<p class="pre">${esc(e.pauta)}</p>`:''}
   ${vale?`<div class="acoes">${b('vou','Vou','sim')}${b('nao','Não vou','nao')}<button data-a="agenda" data-id="${e.id}">Pôr na minha agenda</button></div>${e.vao?`<p class="fraco">${e.vao} confirmado(s)</p>`:''}`:''}</div></article>`;
 }
+/* o servidor confere de novo: o que já passou pode ser excluído; sabás e luas cheias futuros, não */
+const podeExcluir=e=>pode('eventos')&&(!e.extra||supremo())&&(e.data<P.hoje||e.tipo==='outro'||(e.tipo==='esbá'&&!e.chave));
 function cartaoEvento(e){
   if(e.tipo==='reuniao')return cartaoReuniao(e);
   const passou=e.data<P.hoje, r=minha(e), vao=P.respostas.filter(x=>x.eventoId===e.id&&x.resposta==='vou').length, prox=e.id===P.proximo;
@@ -660,8 +746,9 @@ function cartaoEvento(e){
     !passou?`<button data-a="agenda" data-id="${e.id}">Pôr na minha agenda</button>`:'',
     pode('eventos')&&!passou?`<button data-a="lembrar" data-id="${e.id}">Avisar os membros</button>`:'',
     gestor()&&prox?`<button data-a="quemvai" data-id="${e.id}">${vao} confirmado(s)</button>`:'',
-    pode('eventos')?`<button data-a="evento" data-id="${e.id}">Alterar</button>`:''].join('');
-  const linha=[tipoDe(e),e.hora,e.extra?'':'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', ');
+    pode('eventos')?`<button data-a="evento" data-id="${e.id}">Alterar</button>`:'',
+    passou&&podeExcluir(e)?`<button data-a="excluirEvento" data-id="${e.id}">Excluir</button>`:''].join('');
+  const linha=[semana(e.data),tipoDe(e),e.hora,e.extra?'':'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', ');
   const pr=PRESENCA[r.presenca];
   return `<article class="item ev"><div class="dia">${arte(e)}${e.data.slice(8)}<small>${nomeMes(e.data).slice(0,3)}</small></div><div class="corpo">
   <h3>${esc(e.titulo)}</h3><p class="fraco">${esc(linha)}${+e.grauMinimo?`. A partir de ${GRAUS[e.grauMinimo]}`:''}${e.tipo==='outro'&&conta(e)?'. Obrigatório, conta frequência':''}</p>${e.descricao?`<p>${esc(e.descricao)}</p>`:''}
@@ -681,7 +768,7 @@ function mesGrade(){
   const dia=calDia.startsWith(m)?calDia:'', lista=T.filter(e=>dia?e.data===dia:e.data.startsWith(m)).sort((x,y)=>x.data.localeCompare(y.data));
   const nv=P.membros.filter(x=>dia&&x.ativo==='sim'&&x.aniversario===dia.slice(5));
   return `<div class="cal-mes"><div class="moldura"><div><div class="mesnav"><button data-a="mes" data-v="-1" aria-label="Mês anterior">‹</button><h2>${nomeMes(m+'-01')}<small>${a}</small></h2><button data-a="mes" data-v="1" aria-label="Próximo mês">›</button></div><div class="mes">${c}</div></div></div>
-  <div class="cal-lista"><h2>${dia?br(dia):'Neste mês'}</h2>${nv.map(x=>`<p>Aniversário de ${esc(nomeDe(x))}.</p>`).join('')}${paginar('calmes',lista,cartaoEvento,{vazio:'<p class="fraco">Nenhum evento.</p>'})}</div></div>`;
+  <div class="cal-lista"><h2>${dia?br(dia)+`<small class="fraco" style="display:block;font-size:.95rem">${semana(dia)}</small>`:'Neste mês'}</h2>${nv.map(x=>`<p>Aniversário de ${esc(nomeDe(x))}.</p>`).join('')}${paginar('calmes',lista,cartaoEvento,{vazio:'<p class="fraco">Nenhum evento.</p>'})}</div></div>`;
 }
 function cartaoVotacao(v){
   const op=v.opcoes.split('\n'), aberta=v.status==='aberta', adm=v.tipo==='indicacao';
@@ -692,12 +779,14 @@ function cartaoVotacao(v){
   ${aberta?`<p class="fraco">${v.aptos?`${v.total} de ${v.aptos} já votaram`:`${v.total} voto(s)`}. O app não mostra quem votou em quê.</p>`:''}
   <div class="acoes">${adm&&gereCand()?(v.candidatoId?`<button data-a="fichaCand" data-id="${v.candidatoId}">Ver ficha</button>`:v.status!=='recusada'&&!P.situacao?`<button data-a="completarCand" data-id="${v.id}">Preencher a ficha</button>`:''):''}${pode('votacoes')?(v.status==='aguardando'?`<button class="forte" data-a="autorizar" data-id="${v.id}">Autorizar votação</button><button data-a="recusar" data-id="${v.id}">Não autorizar</button>`:'')+(aberta?`<button data-a="lembrarVotacao" data-id="${v.id}">Lembrar quem falta</button>`:'')+(aberta||v.vencida?`<button data-a="prazoVotacao" data-id="${v.id}">${v.vencida?'Reabrir com novo prazo':'Mudar o prazo'}</button>`:'')+(aberta?`<button data-a="encerrar" data-id="${v.id}">Encerrar</button>`:''):''}${supremo()?`<button data-a="apagarVotacao" data-id="${v.id}">Excluir</button>`:''}</div></article>`;
 }
-const livroCartao=l=>`<button data-a="livro" data-id="${l.id}">${jpeg(l.capa)?`<img class="capa" src="${l.capa}" alt="">`:'<span class="capa"></span>'}<span>${esc(l.titulo)}</span>${l.status==='pendente'?'<small class="quando">Em análise</small>':l.status==='recusado'?'<small class="falta">Recusado</small>':''}</button>`;
+const lido=id=>P.lidos.includes(id), marcaLido=id=>lido(id)?'<small class="lido">✓ Lido</small>':'';
+const botaoLido=(id,item)=>`<button type="button" class="${lido(id)?'lido':''}" aria-pressed="${lido(id)}" data-a="lido" data-id="${id}" data-v="${item}">${lido(id)?'✓ Lido (desmarcar)':'Marcar como lido'}</button>`;
+const livroCartao=l=>`<button data-a="livro" data-id="${l.id}">${jpeg(l.capa)?`<img class="capa" src="${l.capa}" alt="">`:'<span class="capa"></span>'}<span>${esc(l.titulo)}</span>${l.status==='pendente'?'<small class="quando">Em análise</small>':l.status==='recusado'?'<small class="falta">Recusado</small>':marcaLido(l.id)}</button>`;
 const listaLivros=(chave,l,vazio)=>paginar(chave,l,livroCartao,{antes:'<div class="estante">',depois:'</div>',vazio});
 function estante(){
-  const q=FILTROS.livros.busca, l=P.livros.filter(l=>l.status!=='pendente'&&l.status!=='recusado'&&bate(q,l.titulo,l.tags,l.categoria,l.autor)).sort((a,b)=>a.titulo.localeCompare(b.titulo));
-  const vazio=`<p class="caixa">${q?'Nenhum livro com esse nome, autor ou tag.':'A estante ainda está vazia.'}</p>`;
-  return VISTA.lib==='capas'?listaLivros('estante',l,vazio):paginar('estante',l,x=>`<button data-a="livro" data-id="${x.id}">${ico('livro')}<span class="t1">${esc(x.titulo)}</span><span class="t2">${esc(x.autor||'—')}</span><span class="t3">${esc(x.edicao||'—')}</span></button>`,
+  const q=FILTROS.livros.busca, l=P.livros.filter(l=>l.status!=='pendente'&&l.status!=='recusado'&&(!FILTROS.livros.lido||lido(l.id)===(FILTROS.livros.lido==='sim'))&&bate(q,l.titulo,l.tags,l.categoria,l.autor)).sort((a,b)=>a.titulo.localeCompare(b.titulo));
+  const vazio=`<p class="caixa">${FILTROS.livros.lido==='sim'?'Você ainda não marcou nenhum livro como lido.':FILTROS.livros.lido?'Nenhum livro por ler aqui.':q?'Nenhum livro com esse nome, autor ou tag.':'A estante ainda está vazia.'}</p>`;
+  return VISTA.lib==='capas'?listaLivros('estante',l,vazio):paginar('estante',l,x=>`<button data-a="livro" data-id="${x.id}">${ico('livro')}<span class="t1">${esc(x.titulo)} ${marcaLido(x.id)}</span><span class="t2">${esc(x.autor||'—')}</span><span class="t3">${esc(x.edicao||'—')}</span></button>`,
     {vazio,antes:'<div class="arquivos"><div class="cab" aria-hidden="true"><span>Título</span><span>Autor</span><span>Edição</span></div>',depois:'</div>'});
 }
 const itemMembro=(m,linha,extra='')=>`<button class="item" data-a="ficha" data-id="${m.id}">${avatar(m)}<div class="corpo"><h3>${esc(nomeDe(m))}</h3><p class="fraco">${linha}</p></div>${extra}</button>`;
@@ -752,7 +841,7 @@ const linhaTarefa=t=>{const feita=t.status!=='aberta', bt=(a,v,n)=>`<button type
 const minhasTarefas=()=>{
   if(!P.tarefas.length)return '';
   const l=P.tarefas.filter(t=>!t.arquivada), n=P.tarefas.length-l.length;
-  return `<h2>Minhas tarefas</h2>${paginar('mtar',l.sort((a,b)=>a.status.localeCompare(b.status)||(a.prazo||'9').localeCompare(b.prazo||'9')),linhaTarefa,{vazio:'<p class="fraco">Nenhuma tarefa por agora.</p>'})}${n?`<div class="acoes"><button class="fino" data-a="tarefasArquivadas">Ver arquivadas (${n})</button></div>`:''}`;
+  return `<section class="tarefas"><h2>Minhas tarefas</h2>${paginar('mtar',l.sort((a,b)=>a.status.localeCompare(b.status)||(a.prazo||'9').localeCompare(b.prazo||'9')),linhaTarefa,{vazio:'<p class="fraco">Nenhuma tarefa por agora.</p>'})}${n?`<div class="acoes"><button class="fino" data-a="tarefasArquivadas">Ver arquivadas (${n})</button></div>`:''}</section>`;
 };
 
 /* ---- telas ---- */
@@ -774,10 +863,11 @@ inicio(){
   const pend=temPainel()?totalPendencias():0; if(pend)info.push(link('painel',`${pend} pendência(s) da administração.`,'painel:pendencias'));
   if(!info.length){const p=aniversariantes().find(a=>a.aniversario>hojeMD);info.push(p?`Próximo aniversário: ${esc(nomeDe(p))}, dia ${p.aniversario.slice(3)}.`:'Sem novidades hoje.')}
   const bt=(t,i,n,q)=>`<button data-a="ir" data-v="${t}">${ico(i)}<span>${n}</span>${q?`<span class="conta-n">${q}</span>`:''}</button>`;
+  const depois=futuros().filter(x=>x!==e&&!(x.id===(e||{}).id)).slice(0,5);
   return `<div class="col-a"><div class="ola"><h1>Olá, ${esc(nomeDe(m))}</h1><p>${esc(cargoGrau(m))}</p></div>`+avisoPush()+
-  (P.situacao?regularize():e?`<section class="proximo">${lua(e.data)}<div class="corpo"><p class="quando">${faltam(e)}</p><h2>${esc(e.titulo)}</h2><p class="fraco">${br(e.data)} ${esc([tipoDe(e),e.hora,'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', '))}</p>${botoes(e)}</div></section>`:'<p class="caixa">Nenhuma data marcada.</p>')+
+  (P.situacao?regularize():e?`<section class="proximo">${lua(e.data)}<div class="corpo"><p class="quando">${faltam(e)}</p><h2>${esc(e.titulo)}</h2><p class="fraco">${br(e.data)}, ${esc([semana(e.data),tipoDe(e),e.hora,'Local: '+(e.local||'a confirmar')].filter(Boolean).join(', '))}</p>${botoes(e)}</div></section>`:'<p class="caixa">Nenhuma data marcada.</p>')+
   `<section class="quadro" aria-label="Informações importantes"><ul>${info.map(x=>`<li>${x}</li>`).join('')}</ul></section>${minhasTarefas()}</div>
-  <div class="col-b"><div class="duplo"><button class="freq" data-a="ir" data-v="frequencia"><b>${f.pct==null?'—':f.pct+'%'}</b>${medidor(f.pct)}Frequência na roda</button><button class="${cor}" data-a="ir" data-v="mensalidade"><b>${texto}</b>Mensalidade</button></div>
+  <div class="col-b">${depois.length?`<section class="agenda"><h2>Depois disso</h2>${depois.map(x=>`<button data-a="abrirDia" data-v="${x.data}"><span>${esc(x.titulo)}</span><span>${br(x.data).slice(0,5)}, ${semana(x.data).replace('-feira','')}</span></button>`).join('')}</section>`:''}<div class="duplo"><button class="freq" data-a="ir" data-v="frequencia"><b>${f.pct==null?'—':f.pct+'%'}</b>${medidor(f.pct)}Frequência na roda</button><button class="${cor}" data-a="ir" data-v="mensalidade"><b>${texto}</b>Mensalidade</button></div>
   ${botoesPortais()?`<div class="portais">${botoesPortais()}</div>`:''}
   <div class="grade">${bt('votacoes','votar','Votações')}${bt('membros','membros','Membros')}${bt('gestao','gestao','Gestão')}${bt('memoria','memoria','Memória do Hrafnvegr')}${bt('solicitacoes','carta','Solicitações')}${bt('avisos','sino','Avisos',avisosNovos())}</div></div>`;
 },
@@ -808,15 +898,15 @@ frequencia(){
   const op=[...new Set([P.roda,...P.rodas.map(r=>r.roda)])].sort((a,b)=>b-a), r=rodaVista(+(FILTROS.freq.roda||P.roda)), f=r.meu, vigente=r.roda===P.roda;
   const evs=r.eventos.filter(e=>e.conta).sort((a,b)=>b.data.localeCompare(a.data));
   return `<h1>Frequência</h1>${filtroLista('freq','roda','Roda do Ano',op.map(n=>[n,nomeRoda(n)+(n===P.roda?' (vigente)':'')]),'data-cheio')}<p class="fraco">A contagem recomeça a cada Yule.</p>
-  <div class="caixa centro-t"><h1>${f.pct==null?'Sem chamadas':f.pct+'%'}</h1>${medidor(f.pct)}${f.pct==null?'':`<p>${f.presente} presença(s), ${f.ausente} falta(s), ${f.justificado} justificada(s)</p>`}${vigente&&f.ausente>=3?'<p class="falta">Infrequente: 3 ou mais faltas nesta roda.</p>':''}</div>
+  <div class="caixa centro-t"><h1>${f.pct==null?'Sem chamadas':f.pct+'%'}</h1>${medidor(f.pct)}${f.pct==null?'':`<p>${f.presente} presença(s), ${f.ausente} falta(s), ${f.justificado} justificada(s)</p>`}${vigente&&f.ausente>=P.minFaltas?`<p class="falta">Infrequente: ${P.minFaltas} ou mais faltas nesta roda.</p>`:''}</div>
   ${tabela(['Data','Sua presença',''],evs.map(e=>{const p=PRESENCA[e.presenca];return [`${esc(e.titulo)}<div class="fraco">${br(e.data)}</div>`,`<span class="${p?p[0]:'fraco'}">${p?p[1]:'Sem chamada'}</span>`,
     e.presenca==='ausente'?(pedidoAberto('falta',e.id)?'<span class="quando">Em análise</span>':`<button type="button" class="fino" data-a="solicitar" data-v="falta" data-id="${e.id}">Pedir justificativa</button>`):'']}),'Nenhuma data desta roda passou ainda.')}`+
   (gestor()?`<h2>Todos os membros</h2>${supremo()?'<div class="acoes"><button data-a="freqExtra">Gerar frequência adicional</button></div>':''}${filtro('freq','busca','Procurar membro')}
-  ${tabela(['Membro','Frequência','Faltas'],r.membros.filter(m=>bate(FILTROS.freq.busca,m.nome)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>[esc(m.nome),m.pct+'%',m.ausente+(m.ausente>=3?' <span class="marca falta">Infrequente</span>':'')]),'Nenhuma chamada feita nesta roda. A chamada é feita na data, pelo Calendário ou pelo Painel.')}`:'');
+  ${tabela(['Membro','Frequência','Faltas'],r.membros.filter(m=>bate(FILTROS.freq.busca,m.nome)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>[esc(m.nome),m.pct+'%',m.ausente+(m.ausente>=P.minFaltas?' <span class="marca falta">Infrequente</span>':'')]),'Nenhuma chamada feita nesta roda. A chamada é feita na data, pelo Calendário ou pelo Painel.')}`:'');
 },
 biblioteca(){
   const meus=P.livros.filter(l=>l.meu&&(l.status==='pendente'||l.status==='recusado'));
-  return `<h1>Biblioteca</h1>${filtro('livros','busca','Pesquisar por título, autor ou tag')}
+  return `<h1>Biblioteca</h1>${filtro('livros','busca','Pesquisar por título, autor ou tag')}${filtroLista('livros','lido','Leitura',[['','Todos os livros'],['sim','Já li'],['nao','Ainda não li']],'data-cheio')}
   ${P.situacao?'':`<div class="acoes"><button class="forte" data-a="enviarLivro">${pode('biblioteca')?'Adicionar livro':'Indicar livro em PDF'}</button></div>`}${abas('lib',[['capas','Capas'],['lista','Lista']])}${P.situacao==='suspenso'?regularize():estante()}
   ${meus.length?`<h2>Meus envios</h2>${listaLivros('meuslivros',meus)}`:''}
   <div class="portais"><button data-a="ir" data-v="patrimonio" data-vista="pat:livro">${ico('arca')}<span><b>Livros físicos do coven</b><small>Veja quais existem e peça emprestado</small></span></button></div>`;
@@ -844,7 +934,7 @@ conta(){
   return `<div class="centro-t">${avatar(m,'grande')}<h1>${esc(nomeDe(m))}</h1><p class="fraco">${esc(cargoGrau(m))}</p><p>${etiqueta(P.categoria)}</p>${P.motivos.length?`<p class="falta">Motivo: ${esc(porque(P))}</p>`:''}</div>
   ${abas('conta',[['perfil','Minha ficha'],['caminho','Meu Caminho'],['config','Configurações']])}`+
   (v==='caminho'?`<h2>Meu Caminho</h2>${trilha(m)}${supremo()?`<div class="acoes"><button data-a="datas" data-id="${m.id}">Alterar datas</button></div>`:pedidoAberto('datas','')?'<p class="quando">Seu pedido de correção das datas está em análise.</p>':`<div class="acoes"><button data-a="solicitar" data-v="datas">Pedir correção das datas</button></div><p class="fraco">A mudança só vale depois de autorizada pelo Alto Sacerdote ou pelo Escriba.</p>`}<h2>Selos</h2>${P.conquistas.length?`<div class="selos">${P.conquistas.map(selo).join('')}</div>`:'<p class="fraco">Seus selos aparecem aqui ao completar um ano do seu juramento ou fechar uma roda com 100%.</p>'}`
-  :v==='config'?`<h2>Acesso e avisos</h2><div class="acoes"><button data-a="senha">Alterar senha</button><button data-a="push">Ativar avisos neste aparelho</button><button data-a="sair">Sair</button></div>
+  :v==='config'?`<h2>Acesso e avisos</h2><div class="acoes"><button data-a="senha">Alterar senha</button><button data-a="push">Ativar avisos neste aparelho</button>${temPainel()?'<button data-a="esquecerAparelhos">Voltar a pedir o código em todos os aparelhos</button>':''}<button data-a="sair">Sair</button></div>
     <p style="margin-top:12px">Como você recebe os avisos: <b>${COMO_AVISAR.find(x=>x[0]===(m.avisos||''))[1].toLowerCase()}</b></p><div class="acoes"><button data-a="comoAvisar">Mudar</button></div>
     <h2>Aparência</h2><div class="chave"><span>Fundo animado<br><span class="fraco">Toque num espaço vazio para soltar os corvos. Desligue para poupar bateria.</span></span><button role="switch" aria-checked="${CEU.ligado()}" aria-label="Fundo animado" data-a="ceu"><i></i></button></div>
     <h2>Meus dados</h2><p class="fraco">Baixe uma cópia do que o coven guarda sobre você ou peça a exclusão.</p><div class="acoes">${exporte('exportarMeus')}<button data-a="solicitar" data-v="exclusao">Pedir exclusão</button></div>`
@@ -892,16 +982,16 @@ function desenhar(){
   if(!P&&token&&OFF){app.innerHTML=telaSemRede();return}
   if(!P){
     app.innerHTML=`<form class="entrada" id="entrar">${botaoSol()}<img src="emblema.png" alt="Emblema do Coven de Bruxaria Hrafnvegr">${window.DEMO||''}${campo('usuario','E-mail, número de ID ou usuário','','text','autocomplete="username" autocapitalize="none" required')}${campo('senha','Senha','','password','autocomplete="current-password" required')}<button class="forte">Entrar</button><p style="margin-top:12px"><button type="button" class="texto" data-a="esqueci">Esqueci minha senha</button></p></form>`;
-    $('#entrar').onsubmit=async ev=>{ev.preventDefault();const d=dadosDo(ev.target), r=await chamar('entrar',d).catch(()=>null);if(!r)return;
-      const entrou=r=>{token=r.token;guardar('hv_token',token);P=r.painel;tela='inicio';desenhar();scrollTo(0,0);iniciarPush()};
+    $('#entrar').onsubmit=async ev=>{ev.preventDefault();const d={...dadosDo(ev.target),aparelhos:meusAparelhos()}, r=await chamar('entrar',d).catch(()=>null);if(!r)return;
+      const entrou=r=>{if(r.aparelho)guardar('hv_aparelhos',JSON.stringify([r.aparelho,...meusAparelhos()].slice(0,5)));token=r.token;guardar('hv_token',token);P=r.painel;tela='inicio';desenhar();scrollTo(0,0);iniciarPush()};
       if(!r.confirmar)return entrou(r);
-      janela('Confirme que é você',`<p>Enviei um código de 6 números para ${esc(r.para)}. Ele vale por 10 minutos.</p>`+campo('codigo','Código','','text','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required'),async f=>{const ok=await chamar('entrar',{...d,codigo:f.codigo.value});fechar();entrou(ok)},'Entrar');
+      janela('Confirme que é você',`<p>Enviei um código de 6 números para ${esc(r.para)}. Ele vale por 10 minutos.</p>`+campo('codigo','Código','','text','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required')+'<label class="marcar" style="margin-top:14px;align-items:flex-start;line-height:1.35"><input type="checkbox" name="lembrar" value="sim"><span>Lembrar este aparelho e não pedir o código nos próximos acessos<br><span class="fraco">Marque só em aparelho seu. A senha continua sendo pedida.</span></span></label>',async f=>{const ok=await chamar('entrar',{...d,codigo:f.codigo.value,lembrar:f.lembrar.checked});fechar();entrou(ok)},'Entrar');
     };
     return;
   }
   if(P.trocar){
     app.innerHTML=`<form class="entrada" id="nova">${botaoSol()}<h1>Crie sua senha</h1><p>A senha recebida é provisória.</p>${camposSenha}<button class="forte">Salvar nova senha</button><button type="button" data-a="sair" style="margin-top:10px">Sair</button></form>`;
-    $('#nova').onsubmit=ev=>{ev.preventDefault();agir('trocarSenha',dadosDo(ev.target),'Senha criada.').then(iniciarPush).catch(()=>{})};
+    $('#nova').onsubmit=ev=>{ev.preventDefault();agir('trocarSenha',{...dadosDo(ev.target),aparelhos:meusAparelhos()},'Senha criada.').then(iniciarPush).catch(()=>{})};
     return;
   }
   if(!eu().consentimento){
@@ -1059,7 +1149,8 @@ const A={
         async g=>{await chamar('usarCodigo',{usuario,...dadosDo(g)});fechar();avisar('Senha criada. Agora é só entrar.')},'Salvar nova senha');
     },'Enviar código');
   },
-  senha(){janela('Alterar senha',camposSenha,async f=>{await agir('trocarSenha',dadosDo(f),'Senha alterada.');fechar()})},
+  esquecerAparelhos(b){confirmar(b,async()=>{await agir('esquecerAparelhos',{},'Todos os aparelhos vão pedir o código de novo.');guardar('hv_aparelhos',null)})},
+  senha(){janela('Alterar senha',camposSenha,async f=>{await agir('trocarSenha',{...dadosDo(f),aparelhos:meusAparelhos()},'Senha alterada.');fechar()})},
   push(){
     if(!P.appId||window.SERVIDOR_LOCAL)return avisar('Os avisos no celular funcionam depois da instalação (veja o guia).');
     if(noIphone()&&!instalado())return avisar('Primeiro adicione o app à Tela de Início.');
@@ -1076,16 +1167,18 @@ const A={
     const proprio=e.tipo==='outro';
     janela(e.id?'Alterar data':'Nova data',campo('titulo',e.tipo==='sabá'?'Sabá (o nome é fixo)':'Título',e.titulo,'text',e.tipo==='sabá'?'readonly':'required')+
       (proprio&&!e.extra?campo('tipoNome','Tipo (ex.: estudo, ritual, reunião)',e.tipoNome)+(supremo()?lista('conta','Conta frequência? (obrigatório)',[['','Não'],['sim','Sim']],e.conta):''):'')+
-      campo('data',proprio?'Dia':'Dia (só ajustes para data próxima)',e.data,'date','required')+campo('hora','Hora',e.hora,'time')+campo('local','Local (vazio aparece “a confirmar”)',e.local)+campo('descricao','Descrição',e.descricao,'area')+
+      campo('data','Dia',e.data,'date','required')+'<p class="semana" id="c_semana"></p>'+campo('hora','Hora',e.hora,'time')+campo('local','Local (vazio aparece “a confirmar”)',e.local)+campo('descricao','Descrição',e.descricao,'area')+
       (proprio?'<label for="c_img">Imagem do evento (opcional)</label><input id="c_img" type="file" accept="image/*">'+(e.temImagem?lista('removerImagem','Imagem atual',[['','Manter'],['1','Retirar']],''):''):'')+
       listaGraus('grauMinimo','Quem participa (a partir de)',e.grauMinimo,supremo()?4:+eu().grau)+lista('avisar','Avisar os membros agora?',[['','Não'],['1','Sim']],'')+
-      (e.id&&(proprio||(e.tipo==='esbá'&&!e.chave))?`<div class="acoes"><button type="button" data-a="excluirEvento" data-id="${e.id}">Excluir data</button></div>`:''),
+      (e.id&&podeExcluir(e)?`<div class="acoes"><button type="button" data-a="excluirEvento" data-id="${e.id}">Excluir data</button></div>`:''),
       async f=>{const d={id:e.id,...dadosDo(f)},a=$('#c_img')&&$('#c_img').files[0];if(a){d.imagem=await reduzir(a,480,320);delete IMAGENS[e.id]}await agir('salvarEvento',d,'Data salva.');fechar()});
+    const i=$('#janela [name=data]'), dia=()=>$('#c_semana').textContent=semana(i.value);i.oninput=dia;dia();
   },
   freqExtra(){
     janela('Gerar frequência adicional',campo('titulo','Nome (ex.: ritual extraordinário)','','text','required')+campo('data','Dia',P.hoje,'date',`required max="${P.hoje}"`)+campo('descricao','Descrição','','area')+listaGraus('grauMinimo','Quem participa (a partir de)',0)+'<p class="fraco">Cria um registro que conta frequência e abre a chamada em seguida.</p>',
       async f=>{const r=await agir('frequenciaAdicional',dadosDo(f),'Frequência criada.');A.chamada({dataset:{id:r.eventoId}})},'Criar e fazer chamada');
   },
+  async abrirDia(b){VISTA.cal='mes';calMes=b.dataset.v.slice(0,7);calDia=b.dataset.v;await abrirTela('calendario')},
   mes(b){const [a,m]=(calMes||P.hoje.slice(0,7)).split('-').map(Number);calMes=new Date(Date.UTC(a,m-1+ +b.dataset.v,1)).toISOString().slice(0,7);calDia='';desenhar()},
   dia(b){calDia=calDia===b.dataset.v?'':b.dataset.v;if(calDia)calMes=calDia.slice(0,7);desenhar()},      // tocar num dia apagado leva ao mês dele
   abonos(b){
@@ -1105,7 +1198,11 @@ const A={
     const linhas=REL.linhas.map(l=>l.map(v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?br(v):v));
     exportar(b.dataset.v,{arquivo:titulo,titulo,sub:REL.de?`De ${br(REL.de)} a ${br(REL.ate)}`:'',responsavel:nomeDe(eu()),secoes:[{colunas:REL.colunas,linhas}]});
   },
-  excluirEvento(b){confirmar(b,async()=>{await agir('excluirEvento',{id:b.dataset.id},'Data excluída.');fechar()})},
+  excluirEvento(b){
+    const e=P.eventos.find(x=>x.id===b.dataset.id), n=P.respostas.filter(x=>x.eventoId===e.id&&x.presenca).length;
+    janela('Excluir data',`<p style="margin-top:12px"><b>${esc(e.titulo)}</b><br>${br(e.data)}, ${semana(e.data)}</p>${n?`<p class="falta">Essa data tem chamada de ${n} pessoa(s). As presenças e faltas também serão apagadas, e a frequência de todos será recalculada.</p>`:''}<p class="fraco">Não dá para desfazer.</p>`,
+      async()=>{await agir('excluirEvento',{id:e.id},'Data excluída.');fechar()},'Excluir data');
+  },
   verLista(b){baixarArquivo('lista',b.dataset.id,true)},
   chamada(b){
     const e=P.eventos.find(x=>x.id===b.dataset.id), reg=id=>P.respostas.find(r=>r.eventoId===e.id&&r.membroId===id)||{};
@@ -1119,7 +1216,7 @@ const A={
       paginar('chamada',ms,m=>{const r=reg(m.id);return `<fieldset class="chamada"><legend>${esc(nomeDe(m))}${r.resposta?`<small>${r.resposta==='vou'?'disse que ia':'avisou que não ia'}</small>`:''}</legend><div>${radio(m,'presente','Presente')}${radio(m,'ausente','Ausente')}${radio(m,'justificado','Justificado')}</div><input class="motivo" name="j_${m.id}" placeholder="Motivo da justificativa (opcional)" value="${esc(CH.motivos[m.id])}" aria-label="Motivo da justificativa de ${esc(nomeDe(m))}"></fieldset>`})+
       `<label for="c_folha">${e.temFoto?'Trocar a foto da lista em papel':'Foto da lista em papel (opcional)'}</label><input id="c_folha" type="file" accept="image/*">`,
       async()=>{const falta=ms.findIndex(m=>!CH.presencas[m.id]);
-        if(falta>=0){A.pagina({dataset:{k:'chamada',v:Math.floor(falta/POR_PAGINA)+1}});throw new Error('Falta marcar '+nomeDe(ms[falta])+'.')}
+        if(falta>=0){A.pagina({dataset:{k:'chamada',v:Math.floor(falta/POR_PAGINA)+1}});setTimeout(()=>{const x=$(`#janela [name="p_${ms[falta].id}"]`);if(x){const q=x.closest('fieldset');q.classList.add('com-erro');q.insertAdjacentHTML('beforeend','<p class="erro-campo">Marque presente, ausente ou justificado.</p>');q.scrollIntoView({block:'center'});q.addEventListener('change',()=>{q.classList.remove('com-erro');q.querySelector('.erro-campo').remove()},{once:true})}});throw new Error('Falta marcar a presença de '+ms.filter(m=>!CH.presencas[m.id]).map(nomeDe).join(', ')+'.')}
         const d={eventoId:e.id,presencas:CH.presencas,motivos:CH.motivos},a=$('#c_folha').files[0];
         if(a)d.foto={nome:'lista.jpg',base64:(await ajustar(a,1600,900000)).split(',')[1]};
         await agir('chamada',d,'Chamada salva.');fechar()},'Salvar chamada');
@@ -1132,6 +1229,7 @@ const A={
     const acoes=[pode('membros')&&(supremo()||m.papel==='membro')?`<button data-a="membro" data-id="${m.id}">Editar cadastro</button>`:'',
       pode('isentar')&&m.papel!=='supremo'?`<button data-a="isentarMembro" data-id="${m.id}">${m.isento==='sim'?'Voltar a cobrar mensalidade':'Isentar de mensalidade'}</button>`:'',
       P.acessoEscriba&&!supremo()&&outro&&m.papel!=='supremo'?`<button data-a="datas" data-id="${m.id}">Corrigir datas do caminho</button>`:'',
+      pode('membros')&&m.num&&(supremo()||m.papel!=='supremo')?`<button data-a="corrigirId" data-id="${m.id}">Corrigir ID</button>`:'',
       supremo()&&!m.num?`<button class="forte" data-a="juramento" data-id="${m.id}">Confirmar juramento e gerar ID</button>`:'',
       pode('suspender')&&podeAlvo?(m.suspensoEm?`<button data-a="reativar" data-id="${m.id}">Retirar suspensão</button>`:`<button data-a="suspender" data-id="${m.id}">Suspender</button>`):'',
       supremo()?`<button data-a="restaurar" data-id="${m.id}">Redefinir senha e acesso</button>`:'',
@@ -1143,7 +1241,7 @@ const A={
   },
   membro(b){
     const m=P.membros.find(x=>x.id===b.dataset.id)||{papel:'membro',ativo:'sim'}, s=supremo();
-    janela(m.id?'Editar cadastro':'Cadastrar membro',(m.num?`<p style="margin-top:10px">ID <b>${esc(m.num)}</b> (não pode ser alterado)</p>`:'')+
+    janela(m.id?'Editar cadastro':'Cadastrar membro',(m.num?`<p style="margin-top:10px">ID <b>${esc(m.num)}</b> <button type="button" class="texto" data-a="corrigirId" data-id="${m.id}">Corrigir ID</button></p>`:'')+
       campo('nome','Nome',m.nome,'text','required')+campo('nomeMagico','Nome mágico',m.nomeMagico)+campo('usuario','Nome de usuário',m.usuario,'text','autocapitalize="none" required')+
       campo('email','E-mail',m.email,'email')+campo('telefone','Telefone',m.telefone,'tel')+campo('nascimento','Nascimento',m.nascimento,'date')+
       (m.papel==='supremo'?'':lista('afastado','Afastado do coven?',[['','Não'],['sim','Sim']],m.afastado)+campo('voltaPrevista','Se afastado, volta prevista (opcional)',m.voltaPrevista,'date'))+
@@ -1160,8 +1258,13 @@ const A={
   },
   juramento(b){
     const m=achaM(b.dataset.id);
-    janela('Confirmar juramento de '+nomeDe(m),campo('juramento','Data do juramento',m.juramento,'date','required')+'<p class="fraco">O ID é gerado agora e nunca mais muda.</p>',
+    janela('Confirmar juramento de '+nomeDe(m),campo('juramento','Data do juramento',m.juramento,'date','required')+'<p class="fraco">O ID é gerado agora. Se precisar, dá para corrigir depois na ficha.</p>',
       async f=>{const r=await agir('confirmarJuramento',{id:m.id,...dadosDo(f)});janela('ID gerado',`<p style="margin-top:12px">${esc(nomeDe(m))} recebeu o <b>ID ${esc(r.numero)}</b>.</p>`)},'Confirmar e gerar ID');
+  },
+  corrigirId(b){
+    const m=achaM(b.dataset.id);
+    janela('Corrigir ID de '+nomeDe(m),`<p style="margin-top:12px">ID atual: <b>${esc(m.num)}</b></p>`+campo('num','Novo ID','','number','required min="1" max="99999" step="1" inputmode="numeric"')+'<p class="fraco">Cada ID é único: o app não aceita um número que já é ou foi de outra pessoa. O número antigo fica livre, e a mudança vai para o histórico.</p>',
+      async f=>{await agir('corrigirNumero',{id:m.id,num:f.num.value},'ID corrigido.');A.ficha(b)},'Corrigir ID');
   },
   suspender(b){
     const m=achaM(b.dataset.id);
@@ -1179,11 +1282,12 @@ const A={
   excluirCargo(b){confirmar(b,async()=>{await agir('excluirCargo',{id:b.dataset.id},'Cargo excluído.');fechar()})},
   async permissao(b){const j=$('#janela'),y=j.scrollTop,id=b.dataset.id;await agir('permissao',{id,perm:b.dataset.v,ligado:b.getAttribute('aria-checked')!=='true'},'Poder atualizado.');A.ficha({dataset:{id}});j.scrollTop=y},
 
+  async lido(b){const {id,v}=b.dataset;await agir('marcarLido',{id,item:!!v,lido:!lido(id)},lido(id)?'Marca de lido retirada.':'Marcado como lido.');A[v?'verItem':'livro']({dataset:{id}})},
   livro(b){
     const l=P.livros.find(x=>x.id===b.dataset.id), cura=pode('biblioteca');
     janela(l.titulo,`<div class="centro-t" style="margin-top:12px">${jpeg(l.capa)?`<img class="capa" style="width:150px;margin:0 auto" src="${l.capa}" alt="">`:''}</div><p>${esc([l.autor,l.edicao].filter(Boolean).join(', '))}</p><p class="fraco">${l.tags?'Tags: '+esc(l.tags)+'. ':''}${l.status==='pendente'?'Aguardando aprovação.':l.status==='recusado'?'Envio recusado.':'Liberado a partir de '+GRAUS[l.grauMinimo||0]+'.'}${l.enviadoPor?' Enviado por '+esc(l.enviadoPor)+'.':''}</p>
       ${l.tipo==='texto'?`<div style="white-space:pre-wrap">${esc(l.conteudo)}</div>`:''}<div class="acoes">${l.status==='recusado'?'':l.tipo==='arquivo'?`<button type="button" class="forte" data-a="abrir" data-id="${l.id}">Baixar PDF</button>`:/^https?:\/\//i.test(l.conteudo)?`<a href="${esc(l.conteudo)}" target="_blank" rel="noopener noreferrer">Abrir link</a>`:''}
-      ${cura?`<button type="button" data-a="editarLivro" data-id="${l.id}">Editar livro</button><button type="button" data-a="excluirLivro" data-id="${l.id}">Excluir</button>`:''}</div>
+      ${l.status==='pendente'||l.status==='recusado'?'':botaoLido(l.id,'')}${cura?`<button type="button" data-a="editarLivro" data-id="${l.id}">Editar livro</button><button type="button" data-a="excluirLivro" data-id="${l.id}">Excluir</button>`:''}</div>
       ${cura&&l.status==='pendente'?listaGraus('grauMinimo','Liberar a partir de',0)+`<div class="acoes"><button type="button" class="forte" data-a="aprovar" data-id="${l.id}">Aprovar</button><button type="button" data-a="recusarLivro" data-id="${l.id}">Recusar</button></div>`:''}`);
   },
   aprovar(b){agir('avaliarLivro',{id:b.dataset.id,aprovar:true,grauMinimo:$('#c_grauMinimo').value},'Livro aprovado.').then(fechar)},
@@ -1569,13 +1673,13 @@ TELAS.gestao=()=>{
   const cartaoCargo=c=>{
     const l=P.ocupacoes.filter(o=>o.cargoId===c.id&&o.gestaoId===g.id), hoje=atual?l.filter(o=>!o.fim):l, antes=atual?l.filter(o=>o.fim):[];
 
-    return `<article class="oficio"><h3>${esc(c.nome)}</h3>${c.funcao?`<p class="fraco">${esc(c.funcao)}</p>`:''}${hoje.map(o=>`<div class="linha-acao"><span><b>${esc(o.membroNome)}</b><br><span class="fraco">${perOc(o)}</span></span>${atual&&c.nivel!=='supremo'&&mexeCargo(c,atual)?botaoFino('encerrarCargo',o.id,'Encerrar'):''}</div>`).join('')||`<p class="fraco">${atual?'Vago':'Sem registro'}</p>`}
-    ${antes.length?`<details><summary>Também ocuparam nesta gestão (${antes.length})</summary>${antes.map(o=>`<p>${esc(o.membroNome)}<span class="fraco">, ${perOc(o)}</span></p>`).join('')}</details>`:''}
+    return `<article class="cargo"><div><h3>${esc(c.nome)}</h3>${c.funcao?`<p class="fraco">${esc(c.funcao)}</p>`:''}</div><div>${hoje.map(o=>`<div class="linha-acao"><span><b>${esc(o.membroNome)}</b><br><span class="fraco">${perOc(o)}</span></span>${atual&&c.nivel!=='supremo'&&mexeCargo(c,atual)?botaoFino('encerrarCargo',o.id,'Encerrar'):''}</div>`).join('')||`<p class="fraco">${atual?'Vago':'Sem registro'}</p>`}
+    ${antes.length?`<details><summary>Também ocuparam nesta gestão (${antes.length})</summary>${antes.map(o=>`<p>${esc(o.membroNome)}<span class="fraco">, ${perOc(o)}</span></p>`).join('')}</details>`:''}</div>
     ${mexeCargo(c,atual)?`<button type="button" class="texto" data-a="cargo" data-id="${c.id}">Editar cargo</button>`:''}</article>`};
   return `<h1>Gestão</h1><div class="fichas" role="group" aria-label="Escolher gestão">${gestoesOrdenadas().map(x=>`<button aria-pressed="${x.id===g.id}" data-a="verGestao" data-id="${x.id}">${esc(x.nome)}<small>${anos(x)}</small></button>`).join('')}</div>
   <h2>${esc(g.nome)}</h2><p class="fraco">Mandato: ${anos(g)}${atual?'. Gestão atual':''}</p>${g.obs?`<p>${esc(g.obs)}</p>`:''}
   <div class="acoes">${adm?`<button class="forte" data-a="nomear">Registrar ocupante</button><button data-a="editarGestao" data-id="${g.id}">Editar esta gestão</button><button data-a="editarGestao">Adicionar gestão anterior</button>`:''}${supremo()?(atual?'<button data-a="novaGestao">Abrir nova gestão</button>':`<button data-a="excluirGestao" data-id="${g.id}">Excluir gestão</button>`):''}</div>
-  ${paginar('cargos',P.cargos,cartaoCargo,{antes:'<div class="oficios">',depois:'</div>'})}
+  ${paginar('cargos',P.cargos,cartaoCargo,{antes:'<div class="cargos">',depois:'</div>'})}
   <div class="acoes"><button data-a="ir" data-v="frequencia">Ver a frequência de cada Roda do Ano</button></div>`;
 };
 const porNome=()=>P.membros.filter(m=>m.ativo==='sim').sort((a,b)=>nomeDe(a).localeCompare(nomeDe(b))).map(m=>[m.id,nomeDe(m)]);
@@ -1641,14 +1745,14 @@ TELAS.patrimonio=()=>{
   return topo+(S.gere?'<div class="acoes"><button class="forte" data-a="itemPat">Incluir item</button></div>':'')+
   (S.pedidos.length?`<h2>${S.gere?'Pedidos de empréstimo':'Meus pedidos'}</h2>${paginar('pat_ped',S.pedidos,p=>`<div class="linha-acao"><span><b>${esc(p.item)}</b><br><span class="fraco">${S.gere?esc(p.nome)+', ':''}até ${br(p.prazo)}${p.obs?'. '+esc(p.obs):''}</span></span><span class="botoes">${S.gere?`<button class="fino forte" data-a="aceitarPat" data-id="${p.id}">Emprestar</button>${botaoFino('recusarPat',p.id,'Não emprestar')}`:botaoFino('cancelarPat',p.id,'Cancelar pedido')}</span></div>`)}`:'')+
   abas('pat',[['todos','Tudo'],['objeto','Objetos'],['livro','Livros'],['com','Emprestados'],...(S.gere?[['baixado','Saíram']]:[])])+filtro('pat','busca','Procurar por nome, autor ou lugar')+
-  paginar('pat',l,i=>`<button class="item" data-a="verItem" data-id="${i.id}">${fotoItem(i)}<div class="corpo"><h3>${esc(i.nome)}</h3><p class="fraco">${esc([i.autor,i.local].filter(Boolean).join(', '))}</p><span class="${sitItem(i)[0]}">${esc(sitItem(i)[1])}</span></div></button>`,{vazio:`<p class="caixa">${FILTROS.pat.busca?'Nada encontrado.':'Nenhum item aqui.'}</p>`});
+  paginar('pat',l,i=>`<button class="item" data-a="verItem" data-id="${i.id}">${fotoItem(i)}<div class="corpo"><h3>${esc(i.nome)}</h3><p class="fraco">${esc([i.autor,i.local].filter(Boolean).join(', '))}</p><span class="${sitItem(i)[0]}">${esc(sitItem(i)[1])}</span>${i.tipo==='livro'?' '+marcaLido(i.id):''}</div></button>`,{vazio:`<p class="caixa">${FILTROS.pat.busca?'Nada encontrado.':'Nenhum item aqui.'}</p>`});
 };
 Object.assign(A,{
   verItem(b){
     const i=itemP(b.dataset.id), g=DADOS.patrimonio.gere, bx=i.situacao==='baixado', bt=(a,t,c='',id=i.id)=>`<button type="button" class="${c}" data-a="${a}" data-id="${id}">${t}</button>`;
     janela(i.nome,`${jpeg(i.foto)?`<img class="folha" src="${i.foto}" alt="Foto de ${esc(i.nome)}">`:''}<p style="margin-top:10px" class="${sitItem(i)[0]}">${esc(sitItem(i)[1])}</p>${bx?`<p>Motivo: ${esc(i.baixaMotivo)}</p>`:''}${i.descricao?`<p class="pre">${esc(i.descricao)}</p>`:''}
     <table class="ficha-c">${[['Autor',i.autor],['Estado',i.estado],['Onde fica',i.local],['Quem cuida',i.responsavel],['Quem pode ver',+i.grauMinimo?'A partir de '+GRAUS[i.grauMinimo]:'']].filter(x=>x[1]).map(([a,x])=>`<tr><td class="fraco">${a}</td><td>${esc(x)}</td></tr>`).join('')}</table>
-    <div class="acoes">${!bx&&i.emprestavel==='sim'&&!i.pedi&&!(i.com&&i.com.meu)&&!P.situacao?bt('pedirItem',i.com?'Pedir quando voltar':'Pedir emprestado',g?'':'forte'):''}${g?(bx?bt('voltarItem','Voltar para a lista'):(i.com?bt('devolverPat','Recebi de volta','forte',i.com.id):bt('emprestarPat','Emprestar','forte'))+bt('itemPat','Editar')+(i.com?'':bt('baixarItem','Dar baixa'))):''}</div>
+    <div class="acoes">${!bx&&i.emprestavel==='sim'&&!i.pedi&&!(i.com&&i.com.meu)&&!P.situacao?bt('pedirItem',i.com?'Pedir quando voltar':'Pedir emprestado',g?'':'forte'):''}${g?(bx?bt('voltarItem','Voltar para a lista'):(i.com?bt('devolverPat','Recebi de volta','forte',i.com.id):bt('emprestarPat','Emprestar','forte'))+bt('itemPat','Editar')+(i.com?'':bt('baixarItem','Dar baixa')))+bt('excluirItem','Excluir'):''}${i.tipo==='livro'&&!bx?botaoLido(i.id,'item'):''}</div>
     ${g&&i.historico.length?`<h3 style="margin-top:14px">Quem já levou</h3>${paginar('pat_hist',i.historico,h=>`<p>${esc(h.nome)}<span class="fraco">, ${br(h.saida)} a ${br(h.devolvidoEm)}</span></p>`)}`:''}`);
   },
   itemPat(b){
@@ -1666,6 +1770,7 @@ Object.assign(A,{
   recusarPat(b){janela('Não emprestar',campo('resposta','Explique à pessoa (opcional)','','area','maxlength="500"'),async f=>{await gp('emprestarItem',{pedidoId:b.dataset.id,recusar:true,...dadosDo(f)},'Resposta enviada.');fechar()},'Enviar resposta')},
   devolverPat(b){return confirmar(b,async()=>{await gp('devolverItem',{id:b.dataset.id},'Devolução registrada.');fechar()})},
   baixarItem(b){janela('Dar baixa no item',campo('motivo','Por que saiu do patrimônio?','','text','required maxlength="500"')+'<p class="fraco">O item sai da lista dos membros, mas continua guardado em "Saíram".</p>',async f=>{await gp('baixarItem',{id:b.dataset.id,...dadosDo(f)},'Baixa registrada.');fechar()},'Dar baixa')},
+  excluirItem(b){const i=itemP(b.dataset.id);janela('Excluir do patrimônio',`<p style="margin-top:12px"><b>${esc(i.nome)}</b></p>${i.com?`<p class="falta">Está com ${esc(i.com.nome)}. Registre a devolução antes de excluir.</p>`:''}<p class="fraco">O item e o histórico de empréstimos dele somem de vez. Se ele existiu e apenas saiu do coven, prefira "Dar baixa", que guarda o motivo.</p>`,async()=>{await gp('excluirItem',{id:i.id},'Item excluído.');fechar()},'Excluir de vez')},
   voltarItem(b){return gp('baixarItem',{id:b.dataset.id,voltar:true},'Item de volta à lista.').then(fechar)}
 });
 
