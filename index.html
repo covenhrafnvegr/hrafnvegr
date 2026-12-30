@@ -28,7 +28,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .nao[aria-pressed=true],.voto[aria-pressed=true]{background:var(--brasa);border-color:var(--brasa);color:var(--sobre);font-weight:700}
 .voto[aria-pressed=true]{background:var(--ambar);border-color:var(--ambar)}
 input,select,textarea{width:100%;background:var(--fundo);border:1px solid var(--linha);border-radius:6px;padding:10px}
-input[type=month]{color:var(--osso)}
+.mes-ano{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:block;margin:12px 0 4px;color:var(--prata)}
 main{max-width:640px;margin:0 auto;padding:12px 16px 120px}
 header{max-width:640px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:10px 12px}
@@ -153,7 +153,7 @@ main.m-calendario:has(.moldura){--topo:0}.cal-mes .moldura{margin:10px auto 0;po
 /* ======== ícones em dois tons ======== */
 svg.i path.t{fill:currentColor;fill-opacity:.22;stroke:none}
 .i{--cor:var(--ambar)}
-.i[data-i=calendario]{--cor:#6fa3ef}.i[data-i=moeda],.i[data-i=saca]{--cor:#d9a62e}.i[data-i=freq],.i[data-i=votar]{--cor:#4fb389}
+.i[data-i=engrenagem]{--cor:#a9b2c4}:root[data-tema=dia] .i[data-i=engrenagem]{--cor:#4c5468}.i[data-i=calendario]{--cor:#6fa3ef}.i[data-i=moeda],.i[data-i=saca]{--cor:#d9a62e}.i[data-i=freq],.i[data-i=votar]{--cor:#4fb389}
 .i[data-i=livro],.i[data-i=memoria]{--cor:#c08a5a}.i[data-i=membros],.i[data-i=pessoa]{--cor:#8d9bef}.i[data-i=caminho],.i[data-i=bolo]{--cor:#d681b4}
 .i[data-i=gestao]{--cor:#b395e8}.i[data-i=pena],.i[data-i=ata],.i[data-i=carta]{--cor:#a9b6d8}
 :root[data-tema=dia] .i[data-i=calendario]{--cor:#2760b5}:root[data-tema=dia] .i[data-i=moeda],:root[data-tema=dia] .i[data-i=saca]{--cor:#855700}
@@ -627,6 +627,16 @@ document.addEventListener('input',ev=>{
   f.repete.setCustomValidity(!f.repete.value||f.repete.value===s?'':'As duas senhas não são iguais.');
 });
 const lista=(nome,rotulo,opcoes,valor,extra='')=>`<label for="c_${nome}">${rotulo}</label><select id="c_${nome}" name="${nome}" ${extra}>${opcoes.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(valor)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+/* mês e ano em duas listas; o campo escondido guarda "2027-01", como o servidor espera */
+function campoMes(nome,rotulo,valor='',{desde=2026,vazio=''}={}){
+  const hoje=+(P?P.hoje:new Date().toISOString()).slice(0,4), a=+valor.slice(0,4)||hoje, anos=[];for(let i=Math.min(desde,a);i<=Math.max(hoje+5,a);i++)anos.push(i);
+  const op=(l,v)=>l.map(([x,t])=>`<option value="${x}" ${String(x)===String(v)?'selected':''}>${t}</option>`).join('');
+  return `<label for="c_${nome}_m">${rotulo}</label><div class="mes-ano"><select id="c_${nome}_m" data-parte="m">${op([...(vazio?[['',vazio]]:[]),...MESES.map((n,i)=>[String(i+1).padStart(2,'0'),n.slice(0,3)])],valor.slice(5,7))}</select><select data-parte="a" aria-label="Ano">${op(anos.map(x=>[x,x]),a)}</select><input type="hidden" name="${nome}" value="${esc(valor)}"></div>`;
+}
+document.addEventListener('change',ev=>{
+  const c=ev.target.dataset&&ev.target.dataset.parte&&ev.target.closest('.mes-ano');if(!c)return;
+  const m=c.querySelector('[data-parte=m]').value, h=c.querySelector('input');h.value=m?c.querySelector('[data-parte=a]').value+'-'+m:'';h.dispatchEvent(new Event('change'));
+});
 const dadosDo=f=>Object.fromEntries(new FormData(f));
 const listaGraus=(nome,rotulo,valor,max=4)=>lista(nome,rotulo,GRAUS.slice(0,max+1).map((g,i)=>[i,g]),valor||0);
 
@@ -680,7 +690,7 @@ const bate=(q,...campos)=>norm(campos.join(' ')).includes(norm(q).trim());      
 const ICONES={
 menu:['','M4 7h16M4 12h16M4 17h10'],
 sol:['M12 8a4 4 0 100 8 4 4 0 000-8z','M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M19.100 4.900l-1.800 1.800M6.700 17.300l-1.800 1.800'],
-engrenagem:['M12 8.5a3.500 3.500 0 100 7 3.500 3.500 0 000-7z','M12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900L7 7M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100'],
+engrenagem:['M9.93 4.27L10.28 1.74L13.72 1.74L14.07 4.27L16.00 5.07L18.04 3.53L20.47 5.96L18.93 8.00L19.73 9.93L22.26 10.28L22.26 13.72L19.73 14.07L18.93 16.00L20.47 18.04L18.04 20.47L16.00 18.93L14.07 19.73L13.72 22.26L10.28 22.26L9.93 19.73L8.00 18.93L5.96 20.47L3.53 18.04L5.07 16.00L4.27 14.07L1.74 13.72L1.74 10.28L4.27 9.93L5.07 8.00L3.53 5.96L5.96 3.53L8.00 5.07z','M9.93 4.27L10.28 1.74L13.72 1.74L14.07 4.27L16.00 5.07L18.04 3.53L20.47 5.96L18.93 8.00L19.73 9.93L22.26 10.28L22.26 13.72L19.73 14.07L18.93 16.00L20.47 18.04L18.04 20.47L16.00 18.93L14.07 19.73L13.72 22.26L10.28 22.26L9.93 19.73L8.00 18.93L5.96 20.47L3.53 18.04L5.07 16.00L4.27 14.07L1.74 13.72L1.74 10.28L4.27 9.93L5.07 8.00L3.53 5.96L5.96 3.53L8.00 5.07zM12 16.2V7.800M8.900 8.200L12 11.600L15.100 8.200'],
 bolo:['M5 13h14v8H5z','M3 21h18M5 21v-8h14v8M5 16c3 2.500 4.500-1.500 7 .500s4 1 7-.5M12 13V9M12 3.500c2 2 1.500 3.500 0 3.500s-2-1.500 0-3.500z'],
 sair:['M5 4h8v16H5z','M13 8V4H5v16h8v-4M9 12h12M17 8l4 4-4 4'],
 calendario:['M4 5h16v5H4z','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17.500h2'],
@@ -912,7 +922,7 @@ relatorios(){
   ${tabela(REL.colunas.map(esc),REL.linhas.map(l=>l.map(v=>esc(/^\d{4}-\d{2}-\d{2}$/.test(v)?br(v):v))),'Nada nesse período.','rel')}`:'';
   return `<h1>Relatórios</h1><form id="rel">${lista('tipo','Relatório de',[['mensalidade','Mensalidade'],['frequencia','Frequência']],relF.tipo)}
   ${lista('periodo','Período',[['mes','Um mês'],['ano','Um ano'],['roda','A roda vigente'],['livre','Personalizado']],relF.periodo||'mes')}
-  <div data-p="mes">${campo('mes','Mês',relF.mes||P.hoje.slice(0,7),'month')}</div><div data-p="ano">${campo('ano','Ano',relF.ano||P.hoje.slice(0,4),'number','min="2023" max="2100"')}</div>
+  <div data-p="mes">${campoMes('mes','Mês',relF.mes||P.hoje.slice(0,7),{desde:2023})}</div><div data-p="ano">${campo('ano','Ano',relF.ano||P.hoje.slice(0,4),'number','min="2023" max="2100"')}</div>
   <div data-p="livre">${campo('de','De',relF.de||P.hoje.slice(0,8)+'01','date')}${campo('ate','Até',relF.ate||P.hoje,'date')}</div>
   <div class="acoes"><button class="forte">Gerar relatório</button><button type="button" data-a="levantamento">Levantamento geral de membros</button></div></form>${resultado}`;
 },
@@ -1289,7 +1299,7 @@ const A={
     const m=achaM(b.dataset.id), outro=m.id!==eu().id, podeAlvo=m.papel!=='supremo'&&outro&&(supremo()||m.papel==='membro');
     const men=pode('isentar')&&!P.acessoSaca?P.mensalidades.filter(x=>x.membroId===m.id&&!x.pagoEm):null, f=gestor()?freqDe(m.id):null;
     const acoes=[pode('membros')&&(supremo()||m.papel==='membro')?`<button data-a="membro" data-id="${m.id}">Editar cadastro</button>`:'',
-      pode('isentar')&&m.papel!=='supremo'?`<button data-a="isentarMembro" data-id="${m.id}">${m.isento==='sim'?'Voltar a cobrar mensalidade':'Isentar de mensalidade'}</button>`:'',
+      pode('isentar')&&(m.papel!=='supremo'||supremo())?`<button data-a="isentarMembro" data-id="${m.id}">${m.isento==='sim'?'Voltar a cobrar mensalidade':'Isentar de mensalidade'}</button>`:'',
       P.acessoEscriba&&!supremo()&&outro&&m.papel!=='supremo'?`<button data-a="datas" data-id="${m.id}">Corrigir datas do caminho</button>`:'',
       pode('membros')&&m.num&&(supremo()||m.papel!=='supremo')?`<button data-a="corrigirId" data-id="${m.id}">Corrigir ID</button>`:'',
       supremo()&&!m.num?`<button class="forte" data-a="juramento" data-id="${m.id}">Confirmar juramento e gerar ID</button>`:'',
@@ -1298,7 +1308,7 @@ const A={
       supremo()&&m.papel!=='supremo'?`<button data-a="excluirMembro" data-id="${m.id}">Excluir membro</button>`:''].join('');
     janela(nomeDe(m),`<div class="centro-t" style="margin-top:12px">${avatar(m,'grande')}<p>${m.num?'<b>ID '+esc(m.num)+'</b>':'ID gerado após o juramento confirmado'}</p><p class="fraco">${esc(cargoGrau(m))}</p>${m.categoria?etiqueta(m.categoria)+(m.motivos&&m.motivos.length?` <span class="fraco">${esc(porque(m))}</span>`:''):''}${m.isento==='sim'?'<p class="ok">Isento de mensalidade</p>':''}</div>
       <p>Nome: ${esc(m.nome)}</p><p>Aniversário: ${m.aniversario?m.aniversario.split('-').reverse().join('/'):'não informado'}</p>${outro&&m.telefone?`<p>Telefone: <a href="tel:${esc(m.telefone.replace(/[^\d+]/g,''))}">${esc(m.telefone)}</a></p>`:''}${outro&&m.email?`<p>E-mail: <a href="mailto:${esc(m.email)}">${esc(m.email)}</a></p>`:''}${m.afastado==='sim'&&m.voltaPrevista?`<p>Volta prevista: ${br(m.voltaPrevista)}</p>`:''}${m.emergNome||m.emergTel?`<p>Emergência: ${esc(m.emergNome||'')} ${m.emergTel?`<a href="tel:${esc(m.emergTel.replace(/[^\d+]/g,''))}">${esc(m.emergTel)}</a>`:''}</p>`:''}${m.alergias?`<p class="falta">Alergias e restrições: ${esc(m.alergias)}</p>`:''}${m.saude?`<p>Cuidados de saúde: ${esc(m.saude)}</p>`:''}<h3 style="margin-top:14px">Caminho</h3>${trilha(m)}${m.selos.length?`<div class="selos">${m.selos.map(selo).join('')}</div>`:''}
-      ${f?`<p>Frequência na roda: ${pct(f)}</p>`:''}${men&&m.papel!=='supremo'&&men.length?`<h3 style="margin-top:14px">Mensalidades a pagar</h3>${paginar('fichamens',men,x=>`<div class="linha-acao"><span>${esc(x.mes.split('-').reverse().join('/'))}${x.isenta==='sim'?' (isenta)':''}</span><button type="button" data-a="isentarMes" data-id="${x.id}">${x.isenta==='sim'?'Voltar a cobrar':'Isentar'}</button></div>`)}`:''}
+      ${f?`<p>Frequência na roda: ${pct(f)}</p>`:''}${men&&(m.papel!=='supremo'||supremo())&&men.length?`<h3 style="margin-top:14px">Mensalidades a pagar</h3>${paginar('fichamens',men,x=>`<div class="linha-acao"><span>${esc(x.mes.split('-').reverse().join('/'))}${x.isenta==='sim'?' (isenta)':''}</span><button type="button" data-a="isentarMes" data-id="${x.id}">${x.isenta==='sim'?'Voltar a cobrar':'Isentar'}</button></div>`)}`:''}
       ${m.suspensoEm&&gestor()?`<p class="falta">Suspenso em ${br(m.suspensoEm)}: ${esc(m.suspensoMotivo)}</p>`:''}<div class="acoes">${acoes}</div>${supremo()&&m.papel!=='supremo'?`<h3 style="margin-top:18px">Poderes</h3>${Object.entries(NOMES_PERM).map(([k,n])=>{const on=String(m.perms).split(',').includes(k);return `<div class="chave"><span>${n}</span><button type="button" role="switch" aria-checked="${on}" aria-label="${n}" data-a="permissao" data-id="${m.id}" data-v="${k}"><i></i></button></div>`}).join('')}`:''}`);
   },
   membro(b){
@@ -2182,7 +2192,7 @@ mens(S){
   if(!mes)return topo+'<p class="caixa">Nenhuma cobrança criada ainda. Toque em "Criar cobrança do mês" para começar.</p>';
   const l=S.mensalidades.filter(x=>x.mes===mes), cobra=l.filter(x=>x.isenta!=='sim'), pagas=cobra.filter(x=>x.pagoEm), falta=cobra.filter(x=>!x.pagoEm), ordem=x=>x.isenta==='sim'?2:x.pagoEm?1:0;
   return topo+`<div class="filtros"><div>${filtroLista('mens','mes','Mês',meses.map(m=>[m,mesNome(m)]),'data-cheio')}</div><div>${filtro('mens','busca','Procurar membro')}</div></div>
-  <div class="caixa"><b>${pagas.length} de ${cobra.length} pagaram</b><span class="medidor largo"><i class="verde" style="width:${cobra.length?100*pagas.length/cobra.length:0}%"></i></span><p class="fraco">Recebido ${reaisTxt(jaPago(cobra))}. Falta receber ${reaisTxt(somaV(falta))}.</p></div>
+  <div class="caixa"><b>${pagas.length} de ${cobra.length} pagaram</b><span class="medidor largo"><i class="verde" style="width:${cobra.length?100*pagas.length/cobra.length:0}%"></i></span><p class="fraco">Recebido ${reaisTxt(jaPago(cobra))}. Falta receber ${reaisTxt(somaV(falta))}.</p>${falta.length?`<div class="acoes"><button type="button" data-a="avisarMes" data-v="${mes}">Avisar quem falta pagar (${falta.length})</button></div>`:''}</div>
   ${paginar('sc_mens',l.filter(x=>bate(FILTROS.mens.busca,nomeS(x.membroId))).sort((a,b)=>ordem(a)-ordem(b)||nomeS(a.membroId).localeCompare(nomeS(b.membroId))),x=>linhaMens(x,esc(nomeS(x.membroId))),{vazio:'<p class="fraco">Ninguém com esse nome.</p>'})}`;
 },
 caixa(S){
@@ -2225,8 +2235,8 @@ mais(S){
 };
 const corpoExtrato=(S,m)=>{const men=S.mensalidades.filter(x=>x.membroId===m.id).sort((a,b)=>b.mes.localeCompare(a.mes));
   return `<div class="conta-simples"><p><span>Já pagou</span><b class="ok">${reaisTxt(jaPago(men.filter(x=>x.isenta!=='sim')))}</b></p><p><span>Falta pagar</span><b class="falta">${reaisTxt(somaV(men.filter(emAberto)))}</b></p></div>
-  ${m.supremo?'':`<p style="margin-top:10px">${m.valorMens?`Paga um valor próprio: <b>${reaisTxt(m.valorMens)}</b> por mês.`:'Paga o valor comum.'}</p>`}${S.acordos.filter(a=>a.membroId===m.id).slice(0,3).map(a=>`<p class="fraco">Acordo de ${br(a.criadoEm)}: ${a.meses.split(', ').map(mesCurto).join(', ')}, em ${a.vezes} pagamento(s) desde ${br(a.primeiro)}.${a.obs?' '+esc(a.obs):''}</p>`).join('')}
-  <div class="acoes">${m.supremo||m.ativo!=='sim'?'':botaoFino('valorProprio',m.id,'Mudar o valor desta pessoa')}${men.some(x=>emAberto(x)&&x.vencimento<S.hoje)?botaoFino('acordo',m.id,'Fazer acordo'):''}${botaoFino('nota',m.id,'Anotar observação')}<span class="fraco">Baixar:</span>${exporte('expMembro',m.id)}</div>
+  <p style="margin-top:10px">${m.valorMens?`Paga um valor próprio: <b>${reaisTxt(m.valorMens)}</b> por mês.`:'Paga o valor comum.'}</p>${S.acordos.filter(a=>a.membroId===m.id).slice(0,3).map(a=>`<p class="fraco">Acordo de ${br(a.criadoEm)}: ${a.meses.split(', ').map(mesCurto).join(', ')}, em ${a.vezes} pagamento(s) desde ${br(a.primeiro)}.${a.obs?' '+esc(a.obs):''}</p>`).join('')}
+  <div class="acoes">${m.ativo!=='sim'?'':botaoFino('valorProprio',m.id,'Mudar o valor desta pessoa')}${men.some(x=>emAberto(x)&&x.vencimento<S.hoje)?botaoFino('acordo',m.id,'Fazer acordo'):''}${botaoFino('nota',m.id,'Anotar observação')}<span class="fraco">Baixar:</span>${exporte('expMembro',m.id)}</div>
   ${paginar('sc_extrato',men,x=>linhaMens(x,mesNome(x.mes)),{vazio:'<p class="fraco">Nenhuma mensalidade.</p>'})}
   <h3 style="margin-top:14px">Observações</h3>${paginar('sc_notas',S.notas.filter(n=>n.membroId===m.id),n=>`<div class="caixa"><p class="pre">${esc(n.texto)}</p><p class="fraco">${esc(n.autorNome)}, ${quando(n.quando)}</p></div>`,{vazio:'<p class="fraco">Nenhuma.</p>'})}`};
 function porMembro(S){
@@ -2298,6 +2308,7 @@ Object.assign(A,{
     const vezes=()=>{const n=marcados().length;$('#ac_vezes').innerHTML=lista('vezes','Em quantos pagamentos? (um por mês)',Array.from({length:Math.max(1,n)},(_,i)=>[i+1,i+1]),n);f.vezes.onchange=plano;plano()};
     f.querySelectorAll('[name=ids]').forEach(x=>x.onchange=vezes);f.primeiro.onchange=plano;vezes();
   },
+  avisarMes(b){confirmar(b,()=>gs('avisarMes',{mes:b.dataset.v},'Aviso da cobrança enviado.').catch(()=>{}))},
   cobrar(b){confirmar(b,()=>gs('cobrar',{membroId:b.dataset.id},'Lembrete enviado.').catch(()=>{}))},
   extrato(b){const m=SS().membros.find(x=>x.id===b.dataset.id);PAG.sc_extrato=1;janela(m.nome,corpoExtrato(SS(),m))},
   opcoesMens(b){
@@ -2313,11 +2324,11 @@ Object.assign(A,{
   async isentarSaca(b){const x=SS().mensalidades.find(x=>x.id===b.dataset.id);const r=await agir('isentarMensalidade',{id:x.id,isenta:x.isenta!=='sim'}).then(()=>1).catch(()=>0);if(r){if($('#janela').open)fechar();delete DADOS.saca;desenhar();avisar(x.isenta==='sim'?'Cobrança restabelecida.':'Mensalidade isentada.')}},
   lancarMens(){
     const S=SS(), atual=S.hoje.slice(0,7), prox=new Date(Date.UTC(+atual.slice(0,4),+atual.slice(5),1)).toISOString().slice(0,7), m=S.mensalidades.some(x=>x.mes===atual)?prox:atual, valor=S.cobranca.valor||S.valorPadrao, ult=[...S.mensalidades].sort((a,b)=>a.mes.localeCompare(b.mes)).pop(), dia=ult?ult.vencimento.slice(8):'10';
-    janela('Criar cobrança do mês','<p class="fraco">Cria a mensalidade de todos os membros que pagam. Quem é isento ou já tem a cobrança do mês não é afetado. Quem tem valor próprio é cobrado pelo valor dele.</p>'+campo('mes','Mês',m,'month','required')+campo('valor','Valor por pessoa (R$)',valorTxt(valor),'text','inputmode="decimal" required')+campo('vencimento','Vence em',m+'-'+(+dia>28?'28':dia),'date','required'),async f=>{await gs('lancarMensalidades',dadosDo(f),'Cobranças criadas.');FILTROS.mens.mes=f.mes.value;desenhar();fechar()},'Criar cobrança');
+    janela('Criar cobrança do mês','<p class="fraco">Cria a mensalidade de todos os membros que pagam, inclusive o Alto Sacerdote, e avisa cada um. Quem é isento ou já tem a cobrança do mês não é afetado. Quem tem valor próprio é cobrado pelo valor dele.</p>'+campoMes('mes','Mês',m)+campo('valor','Valor por pessoa (R$)',valorTxt(valor),'text','inputmode="decimal" required')+campo('vencimento','Vence em',m+'-'+(+dia>28?'28':dia),'date','required'),async f=>{await gs('lancarMensalidades',dadosDo(f),'Cobranças criadas e membros avisados.');FILTROS.mens.mes=f.mes.value;desenhar();fechar()},'Criar cobrança');
     const f=$('#janela form');f.mes.onchange=()=>{if(f.mes.value)f.vencimento.value=f.mes.value+f.vencimento.value.slice(7)};
   },
   pix(){janela('Chave Pix do coven',campo('pix','Chave',SS().pix)+'<p class="fraco">Os membros veem esta chave na tela Mensalidade e podem copiar.</p>',async f=>{await gs('salvarPix',dadosDo(f),'Chave salva.');fechar()})},
-  pedirIsencao(){janela('Pedir isenção',lista('membroId','Para quem?',SS().membros.filter(m=>m.ativo==='sim'&&!m.supremo).sort(nomeAZ).map(m=>[m.id,m.nome]))+campo('mes','Qual mês? (vazio = todas as próximas)','','month')+campo('justificativa','Motivo','','area','required minlength="5"')+'<p class="fraco">O Escriba prepara o ato e o Alto Sacerdote aprova. Depois, aparece no seu Início um botão para aplicar.</p>',async f=>{await gs('enviarSecretaria',{tipo:'isencao',...dadosDo(f)},'Pedido enviado ao Escriba.');fechar()},'Enviar pedido')},
+  pedirIsencao(){janela('Pedir isenção',lista('membroId','Para quem?',SS().membros.filter(m=>m.ativo==='sim').sort(nomeAZ).map(m=>[m.id,m.nome]))+campoMes('mes','Qual mês?','',{vazio:'todas as próximas'})+campo('justificativa','Motivo','','area','required minlength="5"')+'<p class="fraco">O Escriba prepara o ato e o Alto Sacerdote aprova. Depois, aparece no seu Início um botão para aplicar.</p>',async f=>{await gs('enviarSecretaria',{tipo:'isencao',...dadosDo(f)},'Pedido enviado ao Escriba.');fechar()},'Enviar pedido')},
   aplicarIsencao(b){confirmar(b,()=>gs('aplicarIsencao',{documentoId:b.dataset.id},'Isenção aplicada.').catch(()=>{}))},
   categoria(){janela('Nova categoria',lista('tipo','Para',[['despesa','O que sai'],['entrada','O que entra']])+campo('nome','Nome','','text','required'),async f=>{await gs('categoriaSaca',dadosDo(f),'Categoria criada.');fechar()})},
   anexarComprovante(b){janela('Anexar comprovante',campoArquivo('c_comp','Foto ou arquivo do recibo','required'),async()=>{await gs('anexarComprovante',{id:b.dataset.id,comprovante:await comprovanteDe()},'Comprovante anexado.');fechar()},'Anexar')},
